@@ -975,7 +975,7 @@
       </div>
     </a>
 
-    <ul class="nav-links" role="list">
+    <ul class="nav-links" role="list" id="navLinks">
       <li><a href="#" class="active">Início</a></li>
       <li><a href="#sobre">Sobre o RMO</a></li>
       <li><a href="#como-funciona">Como funciona</a></li>
@@ -1471,7 +1471,11 @@
       let session = null;
       try { session = await RMO.auth.getSession(); } catch (_) {}
 
+      /* menu do site: só faz sentido na home pública; logado, a barra é a de dentro */
+      const links = document.getElementById('navLinks');
+
       if (!session) {
+        if (links) links.style.display = '';
         /* deslogado: garante Entrar/Criar conta e esconde avatar e Sair */
         box.classList.remove('show');
         box.style.display = 'none';
@@ -1510,6 +1514,7 @@
       [avatar, mLink].forEach(el => { if (el) el.setAttribute('aria-label', label); });
       if (avatar) avatar.title = fullName ? fullName + ' — abrir meu perfil' : 'Meu perfil';
 
+      if (links) links.style.display = 'none';
       box.classList.add('show');
       box.style.display = 'inline-flex';
       const outBtn = document.getElementById('navLogout');
