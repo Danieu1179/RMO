@@ -13,15 +13,7 @@
        Crie em: https://supabase.com → Settings → API
   ══════════════════════════════════════════ -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<<<<<<< HEAD
   <script src="assets/js/rmo-core.js"></script>
-=======
-  <script>
-    const SUPABASE_URL = 'https://iazdlvhozeczctrexrzz.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlhemRsdmhvemVjemN0cmV4cnp6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1MzM1NjgsImV4cCI6MjA5NjEwOTU2OH0.JvU5nE9UGSbX6YCoy_nB_pGQPww9Z2qYh6aeY-1SfZ0';
-    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  </script>
->>>>>>> origin/main
 
   <style>
     /* ── tokens ── */
@@ -181,12 +173,8 @@
 
     input[type="text"],
     input[type="email"],
-<<<<<<< HEAD
     input[type="password"],
     input[type="text"].pwd-field {
-=======
-    input[type="password"] {
->>>>>>> origin/main
       width: 100%; height: 44px;
       background: var(--card); color: var(--ink);
       border: 1.5px solid var(--border);
@@ -196,12 +184,8 @@
     }
     input[type="text"]:focus,
     input[type="email"]:focus,
-<<<<<<< HEAD
     input[type="password"]:focus,
     input[type="text"].pwd-field:focus {
-=======
-    input[type="password"]:focus {
->>>>>>> origin/main
       border-color: var(--purple);
       box-shadow: 0 0 0 3px rgba(91,79,217,.12);
     }
@@ -415,11 +399,7 @@
           <label for="password">Senha</label>
           <div class="input-wrap">
             <span class="inp-icon"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-<<<<<<< HEAD
             <input type="password" id="password" name="password" placeholder="Mínimo 8 caracteres" autocomplete="new-password" class="pwd-field" oninput="checkStrength(this.value)" />
-=======
-            <input type="password" id="password" name="password" placeholder="Mínimo 8 caracteres" autocomplete="new-password" oninput="checkStrength(this.value)" />
->>>>>>> origin/main
             <button type="button" class="eye-btn" id="togglePwd" aria-label="Mostrar senha">
               <svg id="eyeIcon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
@@ -442,11 +422,7 @@
           <label for="confirmPassword">Confirmar senha</label>
           <div class="input-wrap">
             <span class="inp-icon"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-<<<<<<< HEAD
             <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Repita a senha" autocomplete="new-password" class="pwd-field" />
-=======
-            <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Repita a senha" autocomplete="new-password" />
->>>>>>> origin/main
             <button type="button" class="eye-btn" id="toggleConfirm" aria-label="Mostrar confirmação">
               <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
@@ -488,7 +464,6 @@
 
 <script>
   /* ── Theme ── */
-<<<<<<< HEAD
   RMO.theme.bind(document.getElementById('themeToggle'));
 
   /* ── Eye toggle ── */
@@ -504,22 +479,6 @@
       input.classList.add('pwd-field');
       const icon = btn.querySelector('svg');
       if (icon) icon.innerHTML = showing ? eyeOpen : eyeClosed;
-=======
-  const html = document.documentElement;
-  const saved = localStorage.getItem('rmo-theme');
-  if (saved) html.setAttribute('data-theme', saved);
-  document.getElementById('themeToggle').addEventListener('click', () => {
-    const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    html.setAttribute('data-theme', next);
-    localStorage.setItem('rmo-theme', next);
-  });
-
-  /* ── Eye toggle ── */
-  function toggleEye(inputId, btnId) {
-    const input = document.getElementById(inputId);
-    document.getElementById(btnId).addEventListener('click', () => {
-      input.type = input.type === 'password' ? 'text' : 'password';
->>>>>>> origin/main
     });
   }
   toggleEye('password', 'togglePwd');
@@ -611,7 +570,6 @@
 
     setLoading(true);
     try {
-<<<<<<< HEAD
       const { data, error } = await RMO.auth.signUp({ email, password, firstName, lastName });
 
       if (error) {
@@ -641,31 +599,6 @@
       }
     } catch (err) {
       showAlert('error', 'Erro: ' + (err?.message || JSON.stringify(err)));
-=======
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { first_name: firstName, last_name: lastName, full_name: firstName + ' ' + lastName }
-        }
-      });
-
-      if (error) {
-        const msgs = {
-          'User already registered': 'Este e-mail já está cadastrado. Tente fazer login.',
-          'Password should be at least 6 characters': 'A senha precisa ter no mínimo 6 caracteres.',
-        };
-        showAlert('error', msgs[error.message] || error.message);
-      } else {
-        showAlert('success', 'Conta criada com sucesso! Verifique seu e-mail para confirmar o cadastro.');
-        document.getElementById('signupForm').reset();
-        document.getElementById('strengthLabel').textContent = '';
-        ['s1','s2','s3','s4'].forEach(id => { document.getElementById(id).className = 'strength-seg'; });
-        setTimeout(() => { window.location.href = 'login.html'; }, 3000);
-      }
-    } catch (err) {
-      showAlert('error', 'Erro inesperado. Tente novamente.');
->>>>>>> origin/main
     } finally {
       setLoading(false);
     }
@@ -673,15 +606,11 @@
 
   /* ── Google OAuth ── */
   document.getElementById('googleBtn').addEventListener('click', async () => {
-<<<<<<< HEAD
     if (!RMO.auth.backendAvailable) {
       showAlert('error', 'Cadastro com Google indisponível agora. Use o formulário.');
       return;
     }
     const { error } = await RMO.auth.client.auth.signInWithOAuth({
-=======
-    const { error } = await supabase.auth.signInWithOAuth({
->>>>>>> origin/main
       provider: 'google',
       options: { redirectTo: window.location.origin + '/perfil.html' }
     });
