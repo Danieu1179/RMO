@@ -38,7 +38,8 @@
     quizDraft: 'rmo-quiz-draft',   // respostas em andamento
     profile: 'rmo-profile-local',  // dados de perfil em modo offline
     theme: 'rmo-theme',
-    oauthError: 'rmo-oauth-error'  // erro vindo do retorno do OAuth
+    oauthError: 'rmo-oauth-error', // erro vindo do retorno do OAuth
+    avatar: 'rmo-avatar'           // foto de perfil (data URL, modo local)
   };
 
   /* ── Cliente Supabase (tolerante a falhas) ────────────────────────────── */
@@ -54,6 +55,24 @@
     }
   } catch (err) {
     clientError = err && err.message ? err.message : String(err);
+  }
+
+  /* O cliente é criado na hora em que este arquivo carrega. Se a biblioteca do
+     Supabase ainda não estiver pronta (script assíncrono, cache frio), criamos
+     o cliente na primeira chamada que precisar dele. */
+  function ensureClient() {
+    if (client || clientError) return client;
+    try {
+      if (global.supabase && typeof global.supabase.createClient === 'function') {
+        client = global.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        });
+        return client;
+      }
+    } catch (err) {
+      clientError = err && err.message ? err.message : String(err);
+    }
+    return null;
   }
 
   /* ── Utilidades ───────────────────────────────────────────────────────── */
@@ -215,7 +234,7 @@
 
     /** Sessão atual, seja do Supabase ou do modo local. */
     async getSession() {
-      if (client) {
+      if (ensureClient()) {
         try {
           const { data, error } = await client.auth.getSession();
           if (!error && data && data.session) {
@@ -236,7 +255,7 @@
     },
 
     async signUp({ email, password, firstName, lastName }) {
-      if (client) {
+      if (ensureClient()) {
         try {
           const { data, error } = await client.auth.signUp({
             email,
@@ -255,8 +274,9 @@
               'Password should be at least 6 characters': 'A senha precisa ter no mínimo 8 caracteres.'
             };
             const known = msgs[error.message];
-            // Se a falha for de rede/backend, cai no modo local
-            if (!known && /fetch|network|Failed to fetch|timeout/i.test(error.message || '')) {
+            // Falha de rede/backend ou limite de envio de e-mail do Supabase:
+            // cai no modo local para o cadastro não travar
+            if (!known && /fetch|network|Failed to fetch|timeout|rate limit|too many requests|email.*limit/i.test(error.message || '')) {
               throw new Error('network');
             }
             return { error: { message: known || error.message } };
@@ -270,11 +290,13 @@
       }
       const local = localAuth.signUp({ email, password, firstName, lastName });
       if (local.error) return local;
+      /* o cadastro local já abre a sessão: o usuário segue logado para o teste */
+      localAuth.openSession(local.data.user, true);
       return { data: { user: local.data.user, needsConfirmation: false, local: true }, error: null };
     },
 
     async signIn({ email, password, remember }) {
-      if (client) {
+      if (ensureClient()) {
         try {
           const { data, error } = await client.auth.signInWithPassword({ email, password });
           if (!error && data && data.session) {
@@ -367,13 +389,13 @@
     },
 
     async signOut() {
-      if (client) { try { await client.auth.signOut(); } catch (_) {} }
+      if (ensureClient()) { try { await client.auth.signOut(); } catch (_) {} }
       localAuth.signOut();
     },
 
     /** Perfil (tabela `profiles` no Supabase, objeto local no modo offline) */
     async getProfile(userId) {
-      if (client && userId && String(userId).indexOf('local-') !== 0) {
+      if (ensureClient() && userId && String(userId).indexOf('local-') !== 0) {
         try {
           const { data, error } = await client.from('profiles').select('*').eq('id', userId).single();
           if (!error && data) return data;
@@ -387,16 +409,73 @@
       if (!s) return { error: { message: 'Sessão expirada.' } };
       const payload = Object.assign({}, patch, { updated_at: new Date().toISOString() });
 
-      if (client && s.mode === 'supabase') {
+      /* a foto nunca vai para a tabela de perfil: ela vive no armazenamento local
+         (ou no Supabase Storage, quando configurado) e é lida por auth.getAvatar */
+      const dbPayload = Object.assign({}, payload);
+      delete dbPayload.avatar_url;
+
+      if (ensureClient() && s.mode === 'supabase') {
         try {
-          const { error } = await client.from('profiles').upsert(Object.assign({ id: s.user.id }, payload));
+          const { error } = await client.from('profiles').upsert(Object.assign({ id: s.user.id }, dbPayload));
           if (!error) return { error: null };
         } catch (_) {}
       }
       const current = util.readJSON(KEYS.profile, {}) || {};
-      util.writeJSON(KEYS.profile, Object.assign(current, payload));
+      const localPayload = Object.assign({}, payload);
+      delete localPayload.avatar_url;
+      util.writeJSON(KEYS.profile, Object.assign(current, localPayload));
       return { error: null };
     },
+
+    /* ── Foto de perfil ────────────────────────────────────────────────── */
+    /** Guarda a foto (data URL já reduzida) para a conta atual */
+    saveAvatar(dataUrl) {
+      const s = localAuth.currentSession();
+      const key = KEYS.avatar + ':' + (s && s.user ? s.user.id : 'anon');
+      return util.writeJSON(key, dataUrl || '');
+    },
+
+    /** Foto da conta atual (ou null) */
+    getAvatar() {
+      const s = localAuth.currentSession();
+      const key = KEYS.avatar + ':' + (s && s.user ? s.user.id : 'anon');
+      return util.readJSON(key, null);
+    },
+
+    /** Remove a foto da conta atual */
+    clearAvatar() {
+      const s = localAuth.currentSession();
+      util.remove(KEYS.avatar + ':' + (s && s.user ? s.user.id : 'anon'));
+    },
+
+    /**
+     * Lê o arquivo escolhido, recorta no centro em quadrado e reduz para
+     * 320px — a foto fica leve o bastante para guardar sem pesar.
+     */
+    async readAvatarFile(file, size) {
+      const px = size || 320;
+      const dataUrl = await new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(fr.result);
+        fr.onerror = reject;
+        fr.readAsDataURL(file);
+      });
+      const img = await new Promise((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => resolve(i);
+        i.onerror = reject;
+        i.src = dataUrl;
+      });
+      const canvas = document.createElement('canvas');
+      canvas.width = px; canvas.height = px;
+      const ctx = canvas.getContext('2d');
+      const side = Math.min(img.width, img.height);
+      const sx = (img.width - side) / 2;
+      const sy = (img.height - side) / 2;
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, px, px);
+      return canvas.toDataURL('image/jpeg', 0.85);
+    },
+
 
     /* ── Teste vocacional ─────────────────────────────────────────────── */
     /** Histórico de resultados (mais recente primeiro; guarda até 20) */

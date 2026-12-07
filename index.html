@@ -167,6 +167,33 @@
     .nav-links a.active { color: var(--purple); background: var(--purple-pale); font-weight: 600; }
 
     .nav-actions { display: flex; align-items: center; gap: 8px; }
+
+    /* ── usuário logado: foto no lugar de Entrar/Criar conta ── */
+    .nav-user {
+      display: none; align-items: center; gap: 9px;
+      padding: 4px 12px 4px 4px; border-radius: 100px;
+      background: var(--purple-pale); border: 1px solid rgba(91,79,217,.16);
+      text-decoration: none; color: var(--ink);
+      transition: border-color .18s, transform .18s, box-shadow .18s;
+    }
+    .nav-user.show { display: inline-flex; }
+    .nav-user:hover { border-color: var(--purple); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(91,79,217,.16); }
+    .nav-user:focus-visible { outline: 2.5px solid var(--purple); outline-offset: 2px; }
+    .nav-user-avatar {
+      width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+      background: var(--purple); color: #fff; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 800; letter-spacing: .2px;
+    }
+    .nav-user-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .nav-user-name {
+      font-size: 13px; font-weight: 700; max-width: 120px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    @media (max-width: 640px) {
+      .nav-user { padding: 3px; }
+      .nav-user-name { display: none; }
+    }
     .btn-ghost {
       font-family: var(--font-body); font-size: 14px; font-weight: 600;
       color: var(--purple);
@@ -898,6 +925,8 @@
       .btn-white, .btn-outline-white { justify-content: center; }
       .nav-links { display: none; }
       .nav-actions .btn-ghost, .nav-actions .btn-solid { display: none; }
+      /* o avatar do usuário continua na barra, mesmo no celular */
+      .nav-actions .nav-user.show { display: inline-flex; }
       .nav-hamburger { display: flex; }
     }
 
@@ -962,8 +991,14 @@
         <!-- Moon icon -->
         <svg class="icon-moon" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
-      <a href="login.html" class="btn-ghost">Entrar</a>
-      <a href="cadastro.html" class="btn-solid">Criar conta</a>
+      <a href="login.html" class="btn-ghost" id="navLogin">Entrar</a>
+      <a href="cadastro.html" class="btn-solid" id="navSignup">Criar conta</a>
+
+      <!-- aparece só quando há sessão ativa -->
+      <a href="perfil.html" class="nav-user" id="navUser" title="Meu perfil">
+        <span class="nav-user-avatar" id="navUserAvatar">?</span>
+        <span class="nav-user-name" id="navUserName">Meu perfil</span>
+      </a>
     </div>
 
     <button class="nav-hamburger" aria-label="Abrir menu" id="hamburger">
@@ -980,8 +1015,12 @@
     <a href="#depoimentos" onclick="closeMobileMenu()">Depoimentos</a>
     <a href="#faq" onclick="closeMobileMenu()">FAQ</a>
     <div class="mobile-menu-actions">
-      <a href="login.html" class="btn-ghost" onclick="closeMobileMenu()">Entrar</a>
-      <a href="cadastro.html" class="btn-solid" onclick="closeMobileMenu()">Criar conta</a>
+      <a href="login.html" class="btn-ghost" id="navLoginMobile" onclick="closeMobileMenu()">Entrar</a>
+      <a href="cadastro.html" class="btn-solid" id="navSignupMobile" onclick="closeMobileMenu()">Criar conta</a>
+      <a href="perfil.html" class="btn-ghost nav-user-mobile" id="navUserMobile" onclick="closeMobileMenu()" style="display:none">
+        <span class="nav-user-avatar" id="navUserAvatarMobile">?</span>
+        Meu perfil
+      </a>
     </div>
   </div>
 
@@ -1393,7 +1432,72 @@
     </div>
   </footer>
 
+  <script src="assets/js/rmo-core.js"></script>
   <script>
+    // ── Usuário logado: foto no lugar de Entrar / Criar conta ──
+    /* Pinta a foto/avatar guardado na hora (sem esperar rede), e depois confirma
+       com a sessão do Supabase. */
+    (function paintAvatarNow() {
+      if (!window.RMO) return;
+      const saved = RMO.auth.getAvatar();
+      if (!saved) return;
+      ['navUserAvatar', 'navUserAvatarMobile'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = '<img alt="" src="' + saved + '">';
+      });
+    })();
+
+    (async function navUser() {
+      const link    = document.getElementById('navUser');
+      const avatar  = document.getElementById('navUserAvatar');
+      const nameEl  = document.getElementById('navUserName');
+      const mLink   = document.getElementById('navUserMobile');
+      const mAvatar = document.getElementById('navUserAvatarMobile');
+      if (!link || !window.RMO) return;
+
+      let session = null;
+      try { session = await RMO.auth.getSession(); } catch (_) {}
+
+      if (!session) return;   // deslogado: mantém Entrar / Criar conta
+
+      const user = session.user || {};
+      const meta = user.user_metadata || {};
+      let profile = null;
+      try { profile = await RMO.auth.getProfile(user.id); } catch (_) {}
+
+      const fullName = (profile && profile.first_name)
+        ? (profile.first_name + ' ' + (profile.last_name || '')).trim()
+        : (meta.full_name || meta.name || (user.email || '').split('@')[0]);
+
+      const initials = RMO.util.initials(fullName, user.email);
+      const saved = RMO.auth.getAvatar();
+
+      const paint = (el, withImg) => {
+        if (!el) return;
+        if (withImg && saved) {
+          el.innerHTML = '<img alt="" src="' + saved + '">';
+        } else {
+          el.textContent = initials || '?';
+        }
+      };
+      paint(avatar, true);
+      paint(mAvatar, true);
+
+      nameEl.textContent = String(fullName).split(/\s+/)[0] || 'Meu perfil';
+      link.title = fullName ? fullName + ' — abrir meu perfil' : 'Meu perfil';
+      link.setAttribute('aria-label', 'Abrir meu perfil' + (fullName ? ' de ' + fullName : ''));
+      link.classList.add('show');
+
+      if (mLink) {
+        mLink.style.display = '';
+        mLink.setAttribute('aria-label', 'Abrir meu perfil' + (fullName ? ' de ' + fullName : ''));
+      }
+      ['navLogin', 'navSignup', 'navLoginMobile', 'navSignupMobile'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+    })();
+
     // ── Theme toggle ──
     const html = document.documentElement;
     const themeBtn = document.getElementById('themeToggle');
