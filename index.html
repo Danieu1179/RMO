@@ -169,8 +169,8 @@
     .nav-actions { display: flex; align-items: center; gap: 8px; }
 
     /* ── usuário logado: mesma barra das telas internas ── */
-    .nav-user { display: none; }
-    .nav-user.show { display: inline-flex; align-items: center; gap: 10px; }
+    .nav-user { display: none !important; }
+    .nav-user.show { display: inline-flex !important; align-items: center; gap: 10px; }
 
     .nav-avatar {
       width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
@@ -1471,7 +1471,20 @@
       let session = null;
       try { session = await RMO.auth.getSession(); } catch (_) {}
 
-      if (!session) return;   // deslogado: mantém Entrar / Criar conta
+      if (!session) {
+        /* deslogado: garante Entrar/Criar conta e esconde avatar e Sair */
+        box.classList.remove('show');
+        box.style.display = 'none';
+        const out = document.getElementById('navLogout');
+        if (out) out.style.display = 'none';
+        if (mLink) mLink.style.display = 'none';
+        if (mOut)  mOut.style.display = 'none';
+        ['navLogin', 'navSignup', 'navLoginMobile', 'navSignupMobile'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = '';
+        });
+        return;
+      }
 
       const user = session.user || {};
       const meta = user.user_metadata || {};
@@ -1498,6 +1511,9 @@
       if (avatar) avatar.title = fullName ? fullName + ' — abrir meu perfil' : 'Meu perfil';
 
       box.classList.add('show');
+      box.style.display = 'inline-flex';
+      const outBtn = document.getElementById('navLogout');
+      if (outBtn) outBtn.style.display = '';
       if (mLink) mLink.style.display = '';
       if (mOut)  mOut.style.display = '';
       ['navLogin', 'navSignup', 'navLoginMobile', 'navSignupMobile'].forEach(id => {
