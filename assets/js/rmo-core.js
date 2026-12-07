@@ -37,7 +37,8 @@
     quizHistory: 'rmo-quiz-history', // histórico de resultados
     quizDraft: 'rmo-quiz-draft',   // respostas em andamento
     profile: 'rmo-profile-local',  // dados de perfil em modo offline
-    theme: 'rmo-theme'
+    theme: 'rmo-theme',
+    oauthError: 'rmo-oauth-error'  // erro vindo do retorno do OAuth
   };
 
   /* ── Cliente Supabase (tolerante a falhas) ────────────────────────────── */
@@ -101,6 +102,11 @@
     },
     remove(key) { try { localStorage.removeItem(key); } catch (_) {} },
     redirect(page) { window.location.href = CONFIG.routes[page] || page; },
+    /** URL absoluta e limpa de uma página (sem query/hash) — usada no OAuth */
+    publicUrl(page) {
+      const file = CONFIG.routes[page] || page;
+      return window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + file;
+    },
     /** Redireciona para o login guardando o destino (?next=...) */
     toLogin(reason) {
       const next = encodeURIComponent(window.location.pathname.split('/').pop() + window.location.search);
@@ -270,6 +276,69 @@
       if (local.error) return local;
       localAuth.openSession(local.data.user, remember !== false);
       return { data: { user: local.data.user, local: true }, error: null };
+    },
+
+    /**
+     * Login/cadastro com Google.
+     * O usuário sai para a tela do Google e volta para `page` (padrão: dashboard).
+     * Exige o provider Google habilitado no painel do Supabase e a URL de
+     * retorno cadastrada em Authentication > URL Configuration.
+     */
+    async signInWithGoogle(page) {
+      if (!client) {
+        return { error: { message: 'Conexão com o servidor indisponível. Use e-mail e senha.' } };
+      }
+      const redirectTo = util.publicUrl(page || 'dashboard');
+      try {
+        const { error } = await client.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo, queryParams: { prompt: 'select_account' } }
+        });
+        if (!error) return { error: null, redirecting: true };
+        return { error: { message: auth.describeOAuthError(error) } };
+      } catch (err) {
+        return { error: { message: 'Não foi possível abrir a tela do Google. Verifique sua conexão e tente novamente.' } };
+      }
+    },
+
+    /** Traduz os erros mais comuns do OAuth para uma frase clara */
+    describeOAuthError(error) {
+      const raw = String((error && (error.message || error.error_description)) || '');
+      if (/provider is not enabled|Unsupported provider/i.test(raw)) {
+        return 'O login com Google ainda não foi ativado no servidor do RMO. Use e-mail e senha enquanto isso.';
+      }
+      if (/redirect.*(not allowed|whitelist)|invalid redirect/i.test(raw)) {
+        return 'Este endereço do site não está autorizado a receber o retorno do Google. Avisaremos o suporte técnico.';
+      }
+      if (/fetch|network|timeout|Failed to fetch/i.test(raw)) {
+        return 'Não foi possível falar com o servidor. Verifique sua conexão e tente novamente.';
+      }
+      return raw || 'Não foi possível entrar com o Google. Tente novamente.';
+    },
+
+    /** Lê o erro deixado na URL no retorno do OAuth (uma vez só) */
+    consumeOAuthError() {
+      let msg = null;
+      try {
+        const q = new URLSearchParams(window.location.search);
+        const hash = new URLSearchParams(String(window.location.hash || '').replace(/^#/, ''));
+        const raw = q.get('error_description') || q.get('error') || hash.get('error_description') || hash.get('error');
+        if (raw) msg = auth.describeOAuthError({ message: decodeURIComponent(raw).replace(/\+/g, ' ') });
+        const stored = util.readJSON(KEYS.oauthError, null);
+        if (!msg && stored && stored.message) msg = stored.message;
+      } catch (_) {}
+      util.remove(KEYS.oauthError);
+      if (msg && window.history && window.history.replaceState) {
+        // limpa ?error=... da barra de endereço sem recarregar
+        const clean = window.location.pathname + window.location.hash.replace(/[#&](error|error_description|error_code)=[^&]*/g, '');
+        try { window.history.replaceState({}, document.title, clean); } catch (_) {}
+      }
+      return msg;
+    },
+
+    /** Guarda um erro para mostrar depois do redirecionamento */
+    stashOAuthError(message) {
+      util.writeJSON(KEYS.oauthError, { message, at: Date.now() });
     },
 
     async signOut() {

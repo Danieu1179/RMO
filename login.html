@@ -249,6 +249,11 @@
     }
     .btn-google:hover { background: var(--purple-pale); border-color: rgba(91,79,217,.3); }
     .btn-google svg { width: 18px; height: 18px; }
+    .btn-google:disabled { opacity: .65; cursor: progress; }
+    .btn-google .spinner {
+      display: block; width: 15px; height: 15px;
+      border-color: rgba(91,79,217,.25); border-top-color: var(--purple);
+    }
 
     @media (max-width: 860px) {
       .page { grid-template-columns: 1fr; }
@@ -462,17 +467,29 @@
     }
   });
 
-  document.getElementById('googleBtn').addEventListener('click', async () => {
-    if (!RMO.auth.backendAvailable) {
-      showAlert('error', 'Login com Google indisponível agora. Use e-mail e senha.');
-      return;
+  /* ── Continuar com Google ──
+     O usuário vai para a tela do Google e volta direto para o destino (nextUrl). */
+  const googleBtn = document.getElementById('googleBtn');
+  googleBtn.addEventListener('click', async () => {
+    googleBtn.disabled = true;
+    googleBtn.classList.add('loading');
+    const original = googleBtn.innerHTML;
+    googleBtn.innerHTML = '<span class="spinner" style="display:block"></span> Abrindo o Google...';
+
+    const { error } = await RMO.auth.signInWithGoogle(nextUrl);
+
+    if (error) {
+      googleBtn.disabled = false;
+      googleBtn.classList.remove('loading');
+      googleBtn.innerHTML = original;
+      showAlert('error', error.message);
     }
-    const { error } = await RMO.auth.client.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin + '/' + nextUrl }
-    });
-    if (error) showAlert('error', 'Erro ao conectar com Google: ' + error.message);
+    /* se não houve erro, o navegador já está indo para o Google */
   });
+
+  /* Erro devolvido pelo Google/Supabase ao voltar para cá */
+  const oauthError = RMO.auth.consumeOAuthError();
+  if (oauthError) showAlert('error', oauthError);
 </script>
 </body>
 </html>
