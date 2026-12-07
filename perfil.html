@@ -9,11 +9,15 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<<<<<<< HEAD
+  <script src="assets/js/rmo-core.js"></script>
+=======
   <script>
     const SUPABASE_URL = 'https://iazdlvhozeczctrexrzz.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlhemRsdmhvemVjemN0cmV4cnp6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1MzM1NjgsImV4cCI6MjA5NjEwOTU2OH0.JvU5nE9UGSbX6YCoy_nB_pGQPww9Z2qYh6aeY-1SfZ0';
     const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   </script>
+>>>>>>> origin/main
 
   <style>
     :root {
@@ -507,6 +511,10 @@
       </div>
       <div class="stat-num" id="statTests">0</div>
       <div class="stat-label">Testes realizados</div>
+<<<<<<< HEAD
+      <a href="teste-vocacional.html" id="quizShortcut" style="font-size:11.5px;font-weight:600;color:var(--purple);text-decoration:none;margin-top:4px;display:inline-block;">Fazer o teste →</a>
+=======
+>>>>>>> origin/main
     </div>
     <div class="stat-card" style="--stat-color:var(--teal-pale)">
       <div class="stat-icon" style="background:var(--teal-pale);color:var(--teal)">
@@ -678,6 +686,9 @@
 
 <script>
   /* ── Theme ── */
+<<<<<<< HEAD
+  RMO.theme.bind(document.getElementById('themeToggle'));
+=======
   const html = document.documentElement;
   const saved = localStorage.getItem('rmo-theme');
   if (saved) html.setAttribute('data-theme', saved);
@@ -686,6 +697,7 @@
     html.setAttribute('data-theme', next);
     localStorage.setItem('rmo-theme', next);
   });
+>>>>>>> origin/main
 
   /* ── Interests data ── */
   const INTERESTS = [
@@ -766,7 +778,11 @@
 
   /* ── Logout ── */
   async function logout() {
+<<<<<<< HEAD
+    await RMO.auth.signOut();
+=======
     await supabase.auth.signOut();
+>>>>>>> origin/main
     window.location.href = 'login.html';
   }
   document.getElementById('logoutBtn').addEventListener('click', logout);
@@ -777,7 +793,16 @@
     const email = document.getElementById('email').value;
     document.getElementById('alertPwd').classList.remove('show');
     document.getElementById('alertPwdErr').classList.remove('show');
+<<<<<<< HEAD
+    if (!RMO.auth.backendAvailable) {
+      document.getElementById('alertPwdErrMsg').textContent = 'Recuperação por e-mail indisponível agora. Fale com contato@rmo.com.br.';
+      document.getElementById('alertPwdErr').classList.add('show');
+      return;
+    }
+    const { error } = await RMO.auth.client.auth.resetPasswordForEmail(email, {
+=======
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
+>>>>>>> origin/main
       redirectTo: window.location.origin + '/nova-senha.html'
     });
     if (error) {
@@ -806,6 +831,14 @@
     const bio       = document.getElementById('bio').value.trim();
 
     try {
+<<<<<<< HEAD
+      const { error } = await RMO.auth.saveProfile({
+        first_name: firstName,
+        last_name: lastName,
+        full_name: firstName + ' ' + lastName,
+        age, city, stage, bio
+      });
+=======
       const { data: { user } } = await supabase.auth.getUser();
       const { error } = await supabase
         .from('profiles')
@@ -817,6 +850,7 @@
           age, city, stage, bio,
           updated_at: new Date().toISOString()
         });
+>>>>>>> origin/main
 
       document.getElementById('alertPersonal').classList.remove('show');
       document.getElementById('alertPersonalErr').classList.remove('show');
@@ -842,8 +876,12 @@
   /* ── Save interests ── */
   document.getElementById('saveInterests').addEventListener('click', async () => {
     try {
+<<<<<<< HEAD
+      await RMO.auth.saveProfile({ interests: selectedInterests });
+=======
       const { data: { user } } = await supabase.auth.getUser();
       await supabase.from('profiles').upsert({ id: user.id, interests: selectedInterests, updated_at: new Date().toISOString() });
+>>>>>>> origin/main
     } catch {}
   });
 
@@ -856,26 +894,45 @@
 
   /* ── Load session & profile ── */
   async function loadProfile() {
+<<<<<<< HEAD
+    const s = await RMO.auth.getSession();
+    if (!s) { RMO.util.toLogin('sessao'); return; }
+
+    const user = s.user;
+    document.getElementById('email').value = user.email || '';
+    document.getElementById('displayEmail').textContent = user.email || '';
+=======
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { window.location.href = 'login.html'; return; }
 
     const user = session.user;
     document.getElementById('email').value = user.email;
     document.getElementById('displayEmail').textContent = user.email;
+>>>>>>> origin/main
 
     /* avatar initials from auth metadata */
     const meta = user.user_metadata || {};
     const firstName = meta.first_name || meta.given_name || '';
     const lastName  = meta.last_name  || meta.family_name || '';
+<<<<<<< HEAD
+    const fullName  = meta.full_name  || (firstName + ' ' + lastName).trim() || (user.email || '').split('@')[0];
+    const initials  = RMO.util.initials(fullName, user.email);
+=======
     const fullName  = meta.full_name  || (firstName + ' ' + lastName).trim() || user.email.split('@')[0];
     const initials  = fullName.split(' ').slice(0,2).map(w => w[0]).join('').toUpperCase();
+>>>>>>> origin/main
 
     document.getElementById('avatarInitials').textContent = initials || '?';
     document.getElementById('navAvatar').textContent = initials || '?';
     document.getElementById('displayName').textContent = fullName || 'Sem nome';
 
+<<<<<<< HEAD
+    /* perfil salvo (Supabase ou modo local) */
+    const profile = await RMO.auth.getProfile(user.id);
+=======
     /* load from profiles table */
     const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single();
+>>>>>>> origin/main
     if (profile) {
       if (profile.first_name) document.getElementById('firstName').value = profile.first_name;
       if (profile.last_name)  document.getElementById('lastName').value  = profile.last_name;
@@ -884,23 +941,44 @@
       if (profile.stage)      document.getElementById('stage').value      = profile.stage;
       if (profile.bio)        document.getElementById('bio').value        = profile.bio;
       if (profile.interests)  selectedInterests = profile.interests;
+<<<<<<< HEAD
+=======
 
       /* mock stats */
       document.getElementById('statTests').textContent    = profile.tests_done    || 0;
       document.getElementById('statCareers').textContent  = profile.careers_viewed || 0;
       document.getElementById('statContents').textContent = profile.saved_contents || 0;
+>>>>>>> origin/main
     } else {
       /* first login — pre-fill from auth */
       if (firstName) document.getElementById('firstName').value = firstName;
       if (lastName)  document.getElementById('lastName').value  = lastName;
     }
 
+<<<<<<< HEAD
+    /* Estatísticas reais: independem de existir perfil salvo */
+    const quizResult = RMO.auth.getQuizResult();
+    document.getElementById('statTests').textContent    = RMO.auth.quizCount();
+    const shortcut = document.getElementById('quizShortcut');
+    if (shortcut && quizResult) shortcut.textContent = 'Ver meu resultado →';
+    document.getElementById('statCareers').textContent  = (profile && profile.careers_viewed)  || 0;
+    document.getElementById('statContents').textContent = (profile && profile.saved_contents) || 0;
+
+=======
+>>>>>>> origin/main
     renderInterests();
     updateCompletion();
 
     /* hide loader */
     document.getElementById('pageLoader').classList.add('hidden');
+<<<<<<< HEAD
+    setTimeout(() => {
+      const loader = document.getElementById('pageLoader');
+      if (loader) loader.remove();
+    }, 500);
+=======
     setTimeout(() => document.getElementById('pageLoader').remove(), 500);
+>>>>>>> origin/main
   }
 
   loadProfile();

@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teste Vocacional — RMO</title>
+  <meta name="description" content="Descubra seu perfil vocacional em 32 afirmações rápidas. O RMO cruza seus interesses e habilidades com carreiras que combinam com você." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/rmo-core.js"></script>
+  <script src="assets/js/rmo-quiz-data.js"></script>
+
+  <style>
+    :root {
+      --purple:      #5B4FD9;
+      --purple-dark: #3B2FB5;
+      --purple-pale: #EEEDFE;
+      --purple-mid:  #7B6FEF;
+      --teal:        #2EC4A9;
+      --teal-pale:   #E1F5F0;
+      --amber:       #F59E0B;
+      --amber-pale:  #FEF3C7;
+      --coral:       #F06060;
+      --coral-pale:  #FEE2E2;
+      --green:       #22C55E;
+      --green-pale:  #DCFCE7;
+      --ink:         #1A1535;
+      --ink-mid:     #3D3660;
+      --ink-soft:    #6B6490;
+      --bg:          #F8F7FF;
+      --card:        #FFFFFF;
+      --border:      rgba(91,79,217,.12);
+      --shadow-sm:   0 2px 12px rgba(91,79,217,.07);
+      --shadow-md:   0 6px 28px rgba(91,79,217,.12);
+      --font: 'Plus Jakarta Sans', Arial, sans-serif;
+      --r-sm: 8px; --r-md: 14px; --r-lg: 22px; --r-xl: 32px;
+      --nav-h: 64px;
+    }
+    [data-theme="dark"] {
+      --ink: #EAE8FF; --ink-mid: #B8B4D8; --ink-soft: #7E7A9E;
+      --bg: #0F0D1A; --card: #1E1B33; --border: rgba(168,159,248,.12);
+      --purple-pale: rgba(91,79,217,.18); --teal-pale: rgba(46,196,169,.12);
+      --amber-pale: rgba(245,158,11,.12); --coral-pale: rgba(240,96,96,.12);
+      --green-pale: rgba(34,197,94,.12);
+      --shadow-sm: 0 2px 12px rgba(0,0,0,.3); --shadow-md: 0 6px 28px rgba(0,0,0,.4);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font); background: var(--bg); color: var(--ink);
+      min-height: 100vh; -webkit-font-smoothing: antialiased;
+      transition: background .3s, color .3s;
+    }
+    a { color: inherit; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    }
+    :focus-visible { outline: 3px solid var(--purple-mid); outline-offset: 2px; border-radius: 6px; }
+
+    /* ── TOP NAV ── */
+    .topnav {
+      position: sticky; top: 0; z-index: 100; height: var(--nav-h);
+      background: var(--card); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; box-shadow: var(--shadow-sm);
+    }
+    .topnav-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .nav-logo { display: flex; align-items: center; gap: 9px; text-decoration: none; }
+    .nav-logo-mark { width: 32px; height: 32px; background: var(--purple); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .nav-logo-mark svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+    .nav-logo-name { font-size: 18px; font-weight: 800; color: var(--purple); letter-spacing: -.4px; }
+    .nav-sep { width: 1px; height: 22px; background: var(--border); }
+    .nav-page-title { font-size: 14px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topnav-right { display: flex; align-items: center; gap: 10px; }
+    .theme-btn {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--purple-pale); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--purple); transition: transform .2s;
+    }
+    .theme-btn:hover { transform: rotate(20deg); }
+    .theme-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+    .icon-sun { display: none; } .icon-moon { display: block; }
+    [data-theme="dark"] .icon-sun { display: block; }
+    [data-theme="dark"] .icon-moon { display: none; }
+    .btn-ghost {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--font); font-size: 13px; font-weight: 600;
+      color: var(--ink-mid); background: none; border: 1px solid var(--border);
+      border-radius: var(--r-sm); padding: 7px 12px; cursor: pointer; text-decoration: none;
+      transition: color .15s, border-color .15s, background .15s;
+    }
+    .btn-ghost:hover { color: var(--purple); border-color: var(--purple); background: var(--purple-pale); }
+    .btn-ghost svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+    /* ── LAYOUT ── */
+    .wrap { max-width: 880px; margin: 0 auto; padding: 34px 20px 80px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--r-lg); box-shadow: var(--shadow-sm); padding: 30px;
+    }
+    .hidden { display: none !important; }
+
+    /* ── INTRO ── */
+    .intro-hero { text-align: center; margin-bottom: 26px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 12px; font-weight: 600; color: var(--purple);
+      background: var(--purple-pale); border-radius: 100px; padding: 5px 12px; margin-bottom: 16px;
+    }
+    .pill svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+    h1 { font-size: clamp(26px, 4vw, 36px); line-height: 1.15; letter-spacing: -1px; font-weight: 800; margin-bottom: 12px; }
+    h1 span { color: var(--purple); }
+    .lead { font-size: 15px; line-height: 1.7; color: var(--ink-soft); max-width: 560px; margin: 0 auto; }
+
+    .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 26px 0; }
+    .fact { border: 1px solid var(--border); border-radius: var(--r-md); padding: 16px; text-align: center; background: var(--bg); }
+    .fact-num { font-size: 22px; font-weight: 800; color: var(--purple); letter-spacing: -.5px; }
+    .fact-label { font-size: 12px; color: var(--ink-soft); margin-top: 3px; }
+
+    .how { border-top: 1px solid var(--border); padding-top: 22px; margin-top: 22px; }
+    .how h2 { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+    .how-list { display: grid; gap: 10px; }
+    .how-item { display: flex; gap: 10px; font-size: 13.5px; line-height: 1.6; color: var(--ink-mid); }
+    .how-num {
+      flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
+      background: var(--purple-pale); color: var(--purple);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11.5px; font-weight: 800; margin-top: 1px;
+    }
+
+    .consent {
+      display: flex; gap: 10px; align-items: flex-start;
+      font-size: 12.5px; line-height: 1.6; color: var(--ink-soft);
+      background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md);
+      padding: 13px 15px; margin-top: 22px; cursor: pointer;
+    }
+    .consent input { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--purple); cursor: pointer; flex-shrink: 0; }
+    .consent a { color: var(--purple); font-weight: 600; }
+
+    .btn-primary {
+      width: 100%; height: 50px; margin-top: 20px;
+      background: var(--purple); color: #fff; border: none; border-radius: var(--r-md);
+      font-family: var(--font); font-size: 15px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      box-shadow: 0 4px 16px rgba(91,79,217,.3);
+      transition: background .18s, transform .15s, box-shadow .18s;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--purple-dark); transform: translateY(-1px); box-shadow: 0 6px 24px rgba(91,79,217,.4); }
+    .btn-primary:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+    .btn-primary svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .btn-secondary {
+      height: 46px; padding: 0 20px; border-radius: var(--r-md);
+      background: var(--card); color: var(--ink-mid); border: 1.5px solid var(--border);
+      font-family: var(--font); font-size: 14px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      transition: border-color .18s, color .18s, background .18s;
+    }
+    .btn-secondary:hover { border-color: var(--purple); color: var(--purple); background: var(--purple-pale); }
+    .btn-secondary:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-secondary svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+    .btn-row { display: flex; gap: 12px; align-items: center; }
+    .btn-row .btn-primary { margin-top: 0; flex: 1; }
+
+    /* ── QUIZ ── */
+    .quiz-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 8px; }
+    .quiz-step { font-size: 12.5px; font-weight: 700; color: var(--purple); letter-spacing: .04em; text-transform: uppercase; }
+    .quiz-counter { font-size: 12.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+    .progress { height: 8px; background: var(--border); border-radius: 100px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0; border-radius: 100px; background: linear-gradient(90deg, var(--purple), var(--purple-mid)); transition: width .35s ease; }
+
+    .question {
+      font-size: clamp(19px, 2.6vw, 24px); line-height: 1.35; font-weight: 700;
+      letter-spacing: -.4px; margin: 30px 0 6px; min-height: 66px;
+    }
+    .question-hint { font-size: 13px; color: var(--ink-soft); margin-bottom: 22px; }
+
+    .options { display: grid; gap: 10px; }
+    .option {
+      display: flex; align-items: center; gap: 12px; width: 100%;
+      padding: 14px 18px; border-radius: var(--r-md);
+      border: 1.5px solid var(--border); background: var(--card);
+      font-family: var(--font); font-size: 14.5px; font-weight: 500; color: var(--ink-mid);
+      text-align: left; cursor: pointer;
+      transition: border-color .15s, background .15s, color .15s, transform .1s;
+    }
+    .option:hover { border-color: var(--purple); background: var(--purple-pale); color: var(--purple); }
+    .option:active { transform: scale(.995); }
+    .option-dot {
+      width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+      border: 2px solid var(--border); display: flex; align-items: center; justify-content: center;
+      transition: border-color .15s, background .15s;
+    }
+    .option-dot::after {
+      content: ''; width: 8px; height: 8px; border-radius: 50%;
+      background: transparent; transition: background .15s;
+    }
+    .option[aria-checked="true"] { border-color: var(--purple); background: var(--purple-pale); color: var(--purple); font-weight: 700; }
+    .option[aria-checked="true"] .option-dot { border-color: var(--purple); background: var(--purple); }
+    .option[aria-checked="true"] .option-dot::after { background: #fff; }
+
+    .quiz-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 26px; }
+    .quiz-nav .btn-primary { width: auto; margin-top: 0; padding: 0 28px; min-width: 150px; }
+    .quiz-error {
+      margin-top: 14px; font-size: 13px; font-weight: 600; color: var(--coral);
+      display: none; align-items: center; gap: 6px;
+    }
+    .quiz-error.show { display: flex; }
+    .quiz-error svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+    .keyboard-hint { margin-top: 18px; font-size: 11.5px; color: var(--ink-soft); text-align: center; }
+    kbd {
+      font-family: var(--font); font-size: 10.5px; font-weight: 700;
+      background: var(--bg); border: 1px solid var(--border); border-bottom-width: 2px;
+      border-radius: 4px; padding: 1px 5px;
+    }
+
+    /* ── RESULTADO ── */
+    .result-head { text-align: center; margin-bottom: 26px; }
+    .result-eyebrow { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--teal); margin-bottom: 8px; }
+    .result-title { font-size: clamp(22px, 3.4vw, 30px); font-weight: 800; letter-spacing: -.8px; line-height: 1.2; margin-bottom: 8px; }
+    .result-sub { font-size: 14px; color: var(--ink-soft); line-height: 1.6; }
+
+    .chart { display: flex; align-items: flex-end; justify-content: center; gap: 14px; margin: 30px 0 10px; }
+    .bar-col { flex: 1; max-width: 76px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .bar-track { width: 100%; height: 150px; background: var(--bg); border-radius: var(--r-sm); display: flex; align-items: flex-end; overflow: hidden; }
+    .bar-fill { width: 100%; border-radius: var(--r-sm) var(--r-sm) 0 0; transition: height .8s cubic-bezier(.2,.8,.2,1); min-height: 4px; }
+    .bar-pct { font-size: 13px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .bar-name { font-size: 11px; color: var(--ink-soft); text-align: center; line-height: 1.25; }
+    .bar-col.is-top .bar-name { color: var(--ink); font-weight: 700; }
+
+    .top-block { margin-top: 34px; }
+    .section-title { font-size: 16px; font-weight: 800; letter-spacing: -.3px; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    .section-title svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; color: var(--purple); }
+
+    .dim-card {
+      border: 1px solid var(--border); border-radius: var(--r-md);
+      padding: 18px 20px; margin-bottom: 12px; background: var(--card);
+    }
+    .dim-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .dim-badge {
+      width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 800; color: #fff;
+    }
+    .dim-name { font-size: 15px; font-weight: 800; letter-spacing: -.2px; }
+    .dim-pct { font-size: 12px; color: var(--ink-soft); margin-top: 1px; }
+    .dim-rank { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--purple); background: var(--purple-pale); border-radius: 100px; padding: 3px 10px; }
+    .dim-text { font-size: 13.5px; line-height: 1.7; color: var(--ink-mid); margin-bottom: 12px; }
+    .careers { display: flex; flex-wrap: wrap; gap: 7px; }
+    .career {
+      font-size: 12px; font-weight: 600; color: var(--ink-mid);
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 100px; padding: 5px 11px;
+    }
+    .career.is-primary { background: var(--purple-pale); border-color: transparent; color: var(--purple); }
+
+    details.dim-other {
+      border: 1px solid var(--border); border-radius: var(--r-md);
+      margin-bottom: 8px; background: var(--card); overflow: hidden;
+    }
+    details.dim-other > summary {
+      cursor: pointer; list-style: none; padding: 14px 18px;
+      display: flex; align-items: center; gap: 10px;
+      font-size: 13.5px; font-weight: 700; color: var(--ink-mid);
+    }
+    details.dim-other > summary::-webkit-details-marker { display: none; }
+    details.dim-other > summary:hover { background: var(--purple-pale); }
+    details.dim-other .dim-body { padding: 0 18px 16px; }
+    .chev { margin-left: auto; transition: transform .2s; color: var(--ink-soft); }
+    .chev svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+    details[open] .chev { transform: rotate(180deg); }
+
+    .notice {
+      display: flex; gap: 10px; align-items: flex-start;
+      font-size: 12.5px; line-height: 1.6; color: var(--ink-soft);
+      background: var(--amber-pale); border-radius: var(--r-md);
+      padding: 13px 15px; margin-top: 22px;
+    }
+    .notice svg { width: 15px; height: 15px; fill: none; stroke: var(--amber); stroke-width: 2.2; stroke-linecap: round; flex-shrink: 0; margin-top: 1px; }
+
+    .result-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+    .result-actions .btn-primary { margin-top: 0; flex: 1 1 220px; }
+
+    /* ── MODAL ── */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(20,16,50,.55);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 200;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      background: var(--card); border-radius: var(--r-lg); padding: 26px;
+      max-width: 420px; width: 100%; box-shadow: var(--shadow-md);
+    }
+    .modal h3 { font-size: 18px; font-weight: 800; letter-spacing: -.4px; margin-bottom: 8px; }
+    .modal p { font-size: 13.5px; line-height: 1.65; color: var(--ink-soft); margin-bottom: 18px; }
+    .modal .btn-row { justify-content: flex-end; }
+    .modal .btn-primary { margin-top: 0; width: auto; padding: 0 22px; height: 42px; font-size: 13.5px; }
+
+    @media (max-width: 640px) {
+      .wrap { padding: 22px 14px 60px; }
+      .card { padding: 20px; border-radius: var(--r-md); }
+      .facts { grid-template-columns: 1fr; }
+      .fact { display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 12px 16px; }
+      .fact-label { margin-top: 0; }
+      .quiz-nav .btn-primary { min-width: 0; padding: 0 18px; }
+      .chart { gap: 6px; }
+      .bar-track { height: 110px; }
+      .bar-name { font-size: 10px; }
+      .nav-page-title, .nav-sep { display: none; }
+      .topnav { padding: 0 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ NAV ══ -->
+<nav class="topnav">
+  <div class="topnav-left">
+    <a href="index.html" class="nav-logo" aria-label="RMO — página inicial">
+      <div class="nav-logo-mark">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>
+      </div>
+      <span class="nav-logo-name">RMO.</span>
+    </a>
+    <div class="nav-sep"></div>
+    <span class="nav-page-title">Teste vocacional</span>
+  </div>
+  <div class="topnav-right">
+    <button class="theme-btn" id="themeToggle" aria-label="Alternar tema claro e escuro">
+      <svg class="icon-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+    </button>
+    <a href="dashboard.html" class="btn-ghost" id="navBack">
+      <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      <span id="navBackText">Dashboard</span>
+    </a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <!-- ══ 1. INTRO ══ -->
+  <section id="screenIntro" class="card" aria-labelledby="introTitle">
+    <div class="intro-hero">
+      <span class="pill">
+        <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Teste vocacional gratuito
+      </span>
+      <h1 id="introTitle">Descubra o que <span>combina com você</span></h1>
+      <p class="lead">
+        São 32 afirmações sobre como você pensa, aprende e se relaciona. No fim, o RMO mostra
+        as áreas em que você se destaca e carreiras para explorar.
+      </p>
+    </div>
+
+    <div class="facts">
+      <div class="fact">
+        <div class="fact-num" id="factQuestions">32</div>
+        <div class="fact-label">afirmações</div>
+      </div>
+      <div class="fact">
+        <div class="fact-num">~8 min</div>
+        <div class="fact-label">tempo médio</div>
+      </div>
+      <div class="fact">
+        <div class="fact-num">8</div>
+        <div class="fact-label">perfis avaliados</div>
+      </div>
+    </div>
+
+    <div class="how">
+      <h2>Como funciona</h2>
+      <div class="how-list">
+        <div class="how-item">
+          <span class="how-num">1</span>
+          <span>Responda pensando em <strong>como você é hoje</strong>, não em como gostaria de ser.</span>
+        </div>
+        <div class="how-item">
+          <span class="how-num">2</span>
+          <span>Não existe resposta certa ou errada — cada afirmação aponta para um tipo de habilidade.</span>
+        </div>
+        <div class="how-item">
+          <span class="how-num">3</span>
+          <span>Você pode voltar e revisar as respostas antes de concluir.</span>
+        </div>
+        <div class="how-item">
+          <span class="how-num">4</span>
+          <span>O resultado é um <strong>ponto de partida</strong> para conversar e explorar carreiras, não uma sentença.</span>
+        </div>
+      </div>
+    </div>
+
+    <label class="consent" for="consentCheck">
+      <input type="checkbox" id="consentCheck" />
+      <span>
+        Autorizo o RMO a guardar minhas respostas e o resultado para personalizar minhas recomendações,
+        conforme a <a href="#" onclick="return false;">Política de Privacidade</a>. Posso refazer o teste quando quiser.
+      </span>
+    </label>
+
+    <button class="btn-primary" id="startBtn" disabled>
+      Começar o teste
+      <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </button>
+
+    <p class="keyboard-hint" id="introFootnote">
+      Já fez o teste? <a href="#" id="linkLastResult" style="color:var(--purple);font-weight:600;">Ver meu último resultado</a>
+    </p>
+  </section>
+
+  <!-- ══ 2. QUIZ ══ -->
+  <section id="screenQuiz" class="card hidden" aria-labelledby="questionText">
+    <div class="quiz-head">
+      <span class="quiz-step" id="quizStep">Pergunta</span>
+      <span class="quiz-counter" id="quizCounter" aria-live="polite">1 de 32</span>
+    </div>
+    <div class="progress" role="progressbar" aria-labelledby="quizCounter" aria-valuemin="1" aria-valuemax="32" aria-valuenow="1" id="progressBar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <h2 class="question" id="questionText" tabindex="-1"></h2>
+    <p class="question-hint" id="questionHint">Escolha o quanto você concorda com a afirmação.</p>
+
+    <div class="options" id="options" role="radiogroup" aria-labelledby="questionText"></div>
+
+    <div class="quiz-error" id="quizError" role="alert">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span>Escolha uma opção para continuar.</span>
+    </div>
+
+    <div class="quiz-nav">
+      <button class="btn-secondary" id="prevBtn">
+        <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Anterior
+      </button>
+      <button class="btn-primary" id="nextBtn">
+        <span id="nextText">Próxima</span>
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+
+    <p class="keyboard-hint">Atalhos: <kbd>1</kbd>–<kbd>4</kbd> para responder · <kbd>←</kbd> <kbd>→</kbd> para navegar</p>
+  </section>
+
+  <!-- ══ 3. RESULTADO ══ -->
+  <section id="screenResult" class="hidden" aria-labelledby="resultTitle">
+    <div class="card">
+      <div class="result-head">
+        <div class="result-eyebrow">Resultado do seu teste</div>
+        <h1 class="result-title" id="resultTitle">Seu perfil está pronto</h1>
+        <p class="result-sub" id="resultSub"></p>
+      </div>
+
+      <div class="chart" id="chart" role="img" aria-label="Gráfico de percentual por perfil"></div>
+
+      <div class="top-block">
+        <h2 class="section-title">
+          <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Suas maiores características
+        </h2>
+        <div id="topDims"></div>
+      </div>
+
+      <div class="top-block">
+        <h2 class="section-title">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20"/><path d="M2 12h20"/></svg>
+          Outros pontos fortes
+        </h2>
+        <div id="otherDims"></div>
+      </div>
+
+      <div class="notice">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span>
+          Este resultado é um apoio para reflexão, não uma definição. Converse com pessoas da área,
+          explore os conteúdos do RMO e considere seus interesses e sua realidade.
+        </span>
+      </div>
+
+      <div class="result-actions">
+        <a href="dashboard.html" class="btn-primary" style="text-decoration:none;">
+          Ir para o dashboard
+          <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+        <button class="btn-secondary" id="shareBtn">
+          <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          Compartilhar
+        </button>
+        <button class="btn-secondary" id="restartBtn">
+          <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          Refazer o teste
+        </button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ══ MODAL: refazer ══ -->
+<div class="modal-backdrop" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <h3 id="modalTitle">Refazer o teste?</h3>
+    <p>Suas respostas atuais serão substituídas pelas novas. O resultado anterior não fica salvo no histórico.</p>
+    <div class="btn-row">
+      <button class="btn-secondary" id="modalCancel">Cancelar</button>
+      <button class="btn-primary" id="modalConfirm">Refazer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const Q = window.RMOQuiz;
+  const TOTAL = Q.questions.length;
+  const $ = id => document.getElementById(id);
+
+  const state = {
+    index: 0,
+    answers: {},          // { questionId: '1'..'4' }
+    finished: false,
+    session: null
+  };
+
+  /* ── Elementos ── */
+  const screens = { intro: $('screenIntro'), quiz: $('screenQuiz'), result: $('screenResult') };
+
+  /* ── Utilidades de tela ─────────────────────────────────────────────── */
+  function show(name) {
+    Object.keys(screens).forEach(k => screens[k].classList.toggle('hidden', k !== name));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function answeredCount() {
+    return Object.keys(state.answers).filter(k => state.answers[k]).length;
+  }
+
+  /* ── INTRO ──────────────────────────────────────────────────────────── */
+  $('factQuestions').textContent = TOTAL;
+
+  const consent = $('consentCheck');
+  const startBtn = $('startBtn');
+
+  // Se já existe um resultado salvo, oferece ver de novo
+  const last = RMO.auth.getQuizResult();
+  if (last && last.top) {
+    $('introFootnote').innerHTML = 'Último resultado em ' + formatDate(last.finishedAt) +
+      ' · <a href="#" id="linkLastResult" style="color:var(--purple);font-weight:600;">Ver meu último resultado</a>';
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.id === 'linkLastResult') {
+      e.preventDefault();
+      if (last && last.top) renderResult(last);
+    }
+  });
+
+  consent.addEventListener('change', () => { startBtn.disabled = !consent.checked; });
+
+  startBtn.addEventListener('click', () => {
+    // Rascunho: retoma de onde parou, se houver
+    const draft = RMO.auth.getQuizDraft();
+    if (draft && draft.answers && Object.keys(draft.answers).length && !draft.finished) {
+      state.answers = draft.answers;
+      state.index = Math.min(draft.index || 0, TOTAL - 1);
+    } else {
+      state.answers = {};
+      state.index = 0;
+    }
+    state.finished = false;
+    show('quiz');
+    renderQuestion();
+  });
+
+  /* ── QUIZ ───────────────────────────────────────────────────────────── */
+  function renderQuestion() {
+    const q = Q.questions[state.index];
+    const pct = Math.round(((state.index + 1) / TOTAL) * 100);
+
+    $('quizCounter').textContent = (state.index + 1) + ' de ' + TOTAL;
+    $('quizStep').textContent = 'Afirmação ' + (state.index + 1);
+    $('progressFill').style.width = pct + '%';
+    $('progressBar').setAttribute('aria-valuenow', state.index + 1);
+    $('progressBar').setAttribute('aria-valuemax', TOTAL);
+
+    const qt = $('questionText');
+    qt.textContent = q.text;
+    qt.focus({ preventScroll: true });
+
+    const current = state.answers[q.id] || null;
+    const box = $('options');
+    box.innerHTML = '';
+
+    Q.scale.forEach((alt, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'option';
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', String(current === alt.prefix));
+      btn.dataset.prefix = alt.prefix;
+      btn.innerHTML = '<span class="option-dot" aria-hidden="true"></span><span>' + alt.label + '</span>';
+      btn.addEventListener('click', () => select(alt.prefix));
+      box.appendChild(btn);
+    });
+
+    $('prevBtn').disabled = state.index === 0;
+    $('nextText').textContent = state.index === TOTAL - 1 ? 'Ver resultado' : 'Próxima';
+    $('quizError').classList.remove('show');
+
+    // atualiza o rascunho
+    RMO.auth.saveQuizDraft({ answers: state.answers, index: state.index, finished: false });
+  }
+
+  function select(prefix) {
+    const q = Q.questions[state.index];
+    state.answers[q.id] = prefix;
+    $('quizError').classList.remove('show');
+
+    document.querySelectorAll('#options .option').forEach(el => {
+      el.setAttribute('aria-checked', String(el.dataset.prefix === prefix));
+    });
+
+    RMO.auth.saveQuizDraft({ answers: state.answers, index: state.index, finished: false });
+
+    // autoavança com um respiro para o usuário ver a seleção
+    window.setTimeout(() => { next(true); }, 220);
+  }
+
+  function next(auto) {
+    const q = Q.questions[state.index];
+    if (!state.answers[q.id]) {
+      $('quizError').classList.add('show');
+      return;
+    }
+    if (state.index === TOTAL - 1) { finish(); return; }
+    state.index++;
+    renderQuestion();
+  }
+
+  function prev() {
+    if (state.index === 0) return;
+    state.index--;
+    renderQuestion();
+  }
+
+  $('nextBtn').addEventListener('click', () => next(false));
+  $('prevBtn').addEventListener('click', prev);
+
+  document.addEventListener('keydown', (e) => {
+    if (screens.quiz.classList.contains('hidden')) return;
+    if (e.target && /input|textarea|select/i.test(e.target.tagName)) return;
+
+    if (/^[1-4]$/.test(e.key)) { select(e.key); }
+    else if (e.key === 'ArrowRight') { next(false); }
+    else if (e.key === 'ArrowLeft') { prev(); }
+  });
+
+  /* ── FINALIZAÇÃO ────────────────────────────────────────────────────── */
+  function finish() {
+    const missing = Q.questions.filter(q => !state.answers[q.id]);
+    if (missing.length) {
+      state.index = Q.questions.indexOf(missing[0]);
+      renderQuestion();
+      $('quizError').classList.add('show');
+      return;
+    }
+
+    const result = Q.score(state.answers);
+    result.mode = RMO.auth.backendAvailable ? 'supabase' : 'local';
+    RMO.auth.saveQuizResult(result);
+    RMO.auth.clearQuizDraft();
+    state.finished = true;
+    renderResult(result);
+  }
+
+  /* ── RESULTADO ──────────────────────────────────────────────────────── */
+  function renderResult(result) {
+    const primary = result.top[0];
+
+    const tied = result.top.filter(t => t.percent === primary.percent).length > 1;
+    const tiedCount = result.top.filter(t => t.percent === primary.percent).length;
+    $('resultTitle').textContent = tied
+      ? 'Você tem ' + tiedCount + (tiedCount === 1 ? ' perfil empatado' : ' perfis empatados') + ' no topo'
+      : 'Seu perfil predominante é ' + primary.name.toLowerCase();
+    $('resultSub').textContent =
+      'Você respondeu ' + result.answered + ' de ' + result.total + ' afirmações. ' +
+      (tied
+        ? 'Empate significa que essas áreas aparecem com a mesma força nas suas respostas — vale explorar ' + (tiedCount === 1 ? 'a área' : 'as ' + tiedCount) + '.'
+        : 'Abaixo, o quanto cada perfil apareceu nas suas respostas.');
+
+    // gráfico
+    const chart = $('chart');
+    chart.innerHTML = '';
+    result.ranked.forEach(row => {
+      const col = document.createElement('div');
+      col.className = 'bar-col' + (result.top.some(t => t.id === row.id) ? ' is-top' : '');
+      col.innerHTML =
+        '<div class="bar-pct">' + row.percent + '%</div>' +
+        '<div class="bar-track"><div class="bar-fill" style="background:' + row.color + ';height:0"></div></div>' +
+        '<div class="bar-name">' + row.short + '</div>';
+      chart.appendChild(col);
+      requestAnimationFrame(() => {
+        col.querySelector('.bar-fill').style.height = Math.max(row.percent, 3) + '%';
+      });
+    });
+
+    // top 3
+    const topBox = $('topDims');
+    topBox.innerHTML = '';
+    result.top.forEach((dim, i) => {
+      const card = document.createElement('div');
+      card.className = 'dim-card';
+      card.innerHTML =
+        '<div class="dim-head">' +
+          '<div class="dim-badge" style="background:' + dim.color + '">' + (i + 1) + 'º</div>' +
+          '<div>' +
+            '<div class="dim-name">' + dim.name + '</div>' +
+            '<div class="dim-pct">' + dim.percent + '% · ' + dim.points + ' de ' + dim.max + ' pontos</div>' +
+          '</div>' +
+          '<span class="dim-rank">' + dim.short + '</span>' +
+        '</div>' +
+        '<p class="dim-text">' + dim.summary + '</p>' +
+        '<div class="careers">' + dim.careers.map(c =>
+          '<span class="career' + (i === 0 ? ' is-primary' : '') + '">' + c + '</span>').join('') + '</div>';
+      topBox.appendChild(card);
+    });
+
+    // demais
+    const otherBox = $('otherDims');
+    otherBox.innerHTML = '';
+    result.others.forEach(dim => {
+      const d = document.createElement('details');
+      d.className = 'dim-other';
+      d.innerHTML =
+        '<summary>' +
+          '<span class="dim-badge" style="width:26px;height:26px;border-radius:8px;font-size:11px;background:' + dim.color + '">' +
+            dim.percent + '%' +
+          '</span>' +
+          '<span>' + dim.name + '</span>' +
+          '<span class="chev"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>' +
+        '</summary>' +
+        '<div class="dim-body">' +
+          '<p class="dim-text">' + dim.summary + '</p>' +
+          '<div class="careers">' + dim.careers.map(c => '<span class="career">' + c + '</span>').join('') + '</div>' +
+        '</div>';
+      otherBox.appendChild(d);
+    });
+
+    show('result');
+  }
+
+  /* ── AÇÕES DO RESULTADO ─────────────────────────────────────────────── */
+  $('shareBtn').addEventListener('click', async () => {
+    const r = RMO.auth.getQuizResult();
+    if (!r) return;
+    const text = 'Meu perfil vocacional no RMO: ' + r.top.map(t => t.name).join(', ') + '.';
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Meu resultado no RMO', text: text, url: location.href });
+      } else {
+        await navigator.clipboard.writeText(text + ' ' + location.href);
+        $('shareBtn').textContent = 'Copiado!';
+        setTimeout(() => { $('shareBtn').innerHTML = '<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg> Compartilhar'; }, 1800);
+      }
+    } catch (_) { /* usuário cancelou */ }
+  });
+
+  const modal = $('modal');
+  function openModal() { modal.classList.add('show'); $('modalConfirm').focus(); }
+  function closeModal() { modal.classList.remove('show'); }
+
+  $('restartBtn').addEventListener('click', openModal);
+  $('modalCancel').addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal.classList.contains('show')) closeModal(); });
+
+  $('modalConfirm').addEventListener('click', () => {
+    state.answers = {};
+    state.index = 0;
+    state.finished = false;
+    RMO.auth.clearQuizDraft();
+    closeModal();
+    show('quiz');
+    renderQuestion();
+  });
+
+  /* ── SESSÃO ─────────────────────────────────────────────────────────── */
+  RMO.theme.bind($('themeToggle'));
+
+  (async function init() {
+    const s = await RMO.auth.getSession();
+    state.session = s;
+
+    if (s) {
+      $('navBack').href = 'dashboard.html';
+      $('navBackText').textContent = 'Dashboard';
+    } else {
+      // Permite fazer o teste sem conta; o resultado fica salvo neste navegador
+      $('navBack').href = 'login.html';
+      $('navBackText').textContent = 'Entrar';
+    }
+
+    // Vindo do cadastro (?inicio=1) já abre o teste com o consentimento marcado
+    const params = new URLSearchParams(location.search);
+    if (params.get('inicio') === '1') {
+      consent.checked = true;
+      startBtn.disabled = false;
+      $('introTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  })();
+
+  function formatDate(iso) {
+    try {
+      return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    } catch (_) { return ''; }
+  }
+})();
+</script>
+</body>
+</html>

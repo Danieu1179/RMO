@@ -9,11 +9,15 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<<<<<<< HEAD
+  <script src="assets/js/rmo-core.js"></script>
+=======
   <script>
     const SUPABASE_URL = 'https://iazdlvhozeczctrexrzz.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlhemRsdmhvemVjemN0cmV4cnp6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1MzM1NjgsImV4cCI6MjA5NjEwOTU2OH0.JvU5nE9UGSbX6YCoy_nB_pGQPww9Z2qYh6aeY-1SfZ0';
     const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   </script>
+>>>>>>> origin/main
 
   <style>
     :root {
@@ -164,16 +168,30 @@
     .input-wrap .eye-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 
     input[type="email"],
+<<<<<<< HEAD
+    input[type="password"],
+    input[type="text"].pwd-field {
+      width: 100%; height: 44px;
+      background: var(--card); color: var(--ink);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r-md); padding: 0 44px 0 38px;
+=======
     input[type="password"] {
       width: 100%; height: 44px;
       background: var(--card); color: var(--ink);
       border: 1.5px solid var(--border);
       border-radius: var(--r-md); padding: 0 40px 0 38px;
+>>>>>>> origin/main
       font-family: var(--font); font-size: 14px;
       outline: none; transition: border-color .18s, box-shadow .18s;
     }
     input[type="email"]:focus,
+<<<<<<< HEAD
+    input[type="password"]:focus,
+    input[type="text"].pwd-field:focus {
+=======
     input[type="password"]:focus {
+>>>>>>> origin/main
       border-color: var(--purple);
       box-shadow: 0 0 0 3px rgba(91,79,217,.12);
     }
@@ -325,9 +343,15 @@
           <label for="password">Senha</label>
           <div class="input-wrap">
             <span class="inp-icon"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+<<<<<<< HEAD
+            <input type="password" id="password" name="password" placeholder="Sua senha" autocomplete="current-password" class="pwd-field" />
+            <button type="button" class="eye-btn" id="togglePwd" aria-label="Mostrar senha">
+              <svg id="eyeIcon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+=======
             <input type="password" id="password" name="password" placeholder="Sua senha" autocomplete="current-password" />
             <button type="button" class="eye-btn" id="togglePwd" aria-label="Mostrar senha">
               <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+>>>>>>> origin/main
             </button>
           </div>
           <div class="field-error" id="err-password">
@@ -367,6 +391,22 @@
 </div>
 
 <script>
+<<<<<<< HEAD
+  RMO.theme.bind(document.getElementById('themeToggle'));
+
+  /* Destino após entrar (padrão: dashboard) */
+  const params = new URLSearchParams(window.location.search);
+  const nextUrl = params.get('next') || 'dashboard.html';
+
+  document.getElementById('togglePwd').addEventListener('click', () => {
+    const p = document.getElementById('password');
+    const showing = p.type === 'text';
+    p.type = showing ? 'password' : 'text';
+    p.classList.add('pwd-field');
+    document.getElementById('eyeIcon').innerHTML = showing
+      ? '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>'
+      : '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
+=======
   const html = document.documentElement;
   const saved = localStorage.getItem('rmo-theme');
   if (saved) html.setAttribute('data-theme', saved);
@@ -379,6 +419,7 @@
   document.getElementById('togglePwd').addEventListener('click', () => {
     const p = document.getElementById('password');
     p.type = p.type === 'password' ? 'text' : 'password';
+>>>>>>> origin/main
   });
 
   function setLoading(on) {
@@ -401,9 +442,18 @@
   }
 
   /* Redireciona se já estiver logado */
+<<<<<<< HEAD
+  RMO.auth.getSession().then(s => {
+    if (s) window.location.href = nextUrl;
+  });
+  if (params.get('motivo') === 'sessao') {
+    showAlert('error', 'Sua sessão expirou. Entre novamente para continuar.');
+  }
+=======
   supabase.auth.getSession().then(({ data: { session } }) => {
     if (session) window.location.href = 'perfil.html';
   });
+>>>>>>> origin/main
 
   document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -431,6 +481,31 @@
 
     setLoading(true);
     try {
+<<<<<<< HEAD
+      const remember = document.getElementById('remember').checked;
+      const { data, error } = await RMO.auth.signIn({ email, password, remember });
+
+      if (error) {
+        if (error.code === 'Email not confirmed') {
+          document.getElementById('alertErrorMsg').innerHTML =
+            'Você precisa confirmar seu e-mail antes de entrar. ' +
+            '<a href="#" id="resendLink" style="color:inherit;font-weight:700;text-decoration:underline">Reenviar e-mail</a>';
+          document.getElementById('alertError').classList.add('show');
+          document.getElementById('resendLink')?.addEventListener('click', async (e) => {
+            e.preventDefault();
+            await RMO.auth.client.auth.resend({ type: 'signup', email });
+            document.getElementById('alertErrorMsg').textContent = 'E-mail de confirmação reenviado! Verifique sua caixa de entrada e o spam.';
+          });
+        } else {
+          showAlert('error', error.message);
+        }
+      } else {
+        showAlert('success', 'Login realizado! Redirecionando...');
+        setTimeout(() => { window.location.href = nextUrl; }, 900);
+      }
+    } catch (err) {
+      showAlert('error', 'Erro: ' + (err?.message || JSON.stringify(err)));
+=======
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
         const msgs = {
@@ -444,15 +519,26 @@
       }
     } catch (err) {
       showAlert('error', 'Erro inesperado. Tente novamente.');
+>>>>>>> origin/main
     } finally {
       setLoading(false);
     }
   });
 
   document.getElementById('googleBtn').addEventListener('click', async () => {
+<<<<<<< HEAD
+    if (!RMO.auth.backendAvailable) {
+      showAlert('error', 'Login com Google indisponível agora. Use e-mail e senha.');
+      return;
+    }
+    const { error } = await RMO.auth.client.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin + '/' + nextUrl }
+=======
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: window.location.origin + '/perfil.html' }
+>>>>>>> origin/main
     });
     if (error) showAlert('error', 'Erro ao conectar com Google: ' + error.message);
   });
