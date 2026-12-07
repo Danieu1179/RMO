@@ -100,6 +100,8 @@
       transition: border-color .2s;
     }
     .nav-avatar:hover { border-color: var(--purple); }
+    .nav-avatar { overflow: hidden; padding: 0; }
+    .nav-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
     .btn-logout {
       display: flex; align-items: center; gap: 6px;
@@ -842,6 +844,12 @@
       avatarSave.classList.remove('show');
       avatarSave.disabled = false;
       avatarHintShow('Foto de perfil salva.', true);
+      /* a barra do topo acompanha na hora */
+      const navA = document.getElementById('navAvatar');
+      if (navA && !navA.querySelector('img')) {
+        navA.innerHTML = '<img alt="" src="' + RMO.auth.getAvatar() + '">';
+        navA.setAttribute('aria-label', 'Meu perfil');
+      }
       setTimeout(() => { avatarHint.classList.remove('show'); }, 3200);
     } catch (_) {
       avatarSave.disabled = false;
@@ -981,12 +989,19 @@
     const lastName  = meta.last_name  || meta.family_name || '';
     const fullName  = meta.full_name  || (firstName + ' ' + lastName).trim() || (user.email || '').split('@')[0];
     const initials  = RMO.util.initials(fullName, user.email);
+    const savedAvatarNow = RMO.auth.getAvatar();
 
     document.getElementById('avatarInitials').textContent = initials || '?';
     /* foto salva desta conta */
     const savedAvatar = RMO.auth.getAvatar();
     if (savedAvatar) paintAvatar(savedAvatar);
-    document.getElementById('navAvatar').textContent = initials || '?';
+    const navAvatarEl = document.getElementById('navAvatar');
+    if (savedAvatarNow) {
+      navAvatarEl.innerHTML = '<img alt="" src="' + savedAvatarNow + '">';
+      navAvatarEl.setAttribute('aria-label', 'Meu perfil');
+    } else {
+      navAvatarEl.textContent = initials || '?';
+    }
     document.getElementById('displayName').textContent = fullName || 'Sem nome';
 
     /* perfil salvo (Supabase ou modo local) */

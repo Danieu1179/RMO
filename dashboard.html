@@ -94,6 +94,8 @@
       transition: border-color .2s;
     }
     .nav-avatar:hover { border-color: var(--purple); }
+    .nav-avatar { overflow: hidden; padding: 0; }
+    .nav-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
     .btn-logout {
       display: flex; align-items: center; gap: 6px;
@@ -664,7 +666,14 @@
     const fullName  = meta.full_name  || (firstName + ' ' + lastName).trim() || (user.email || '').split('@')[0];
     const initials  = RMO.util.initials(fullName, user.email);
 
-    document.getElementById('navAvatar').textContent  = initials;
+    const navAv = document.getElementById('navAvatar');
+    const savedAvatar = RMO.auth.getAvatar();
+    if (savedAvatar) {
+      navAv.innerHTML = '<img alt="" src="' + savedAvatar + '">';
+      navAv.setAttribute('aria-label', 'Meu perfil');
+    } else {
+      navAv.textContent = initials;
+    }
     document.getElementById('miniAvatar').textContent = initials;
     document.getElementById('welcomeName').textContent = 'Olá, ' + (firstName || fullName) + '!';
     document.getElementById('miniName').textContent   = fullName;

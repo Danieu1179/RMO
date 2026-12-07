@@ -168,32 +168,32 @@
 
     .nav-actions { display: flex; align-items: center; gap: 8px; }
 
-    /* ── usuário logado: foto no lugar de Entrar/Criar conta ── */
-    .nav-user {
-      display: none; align-items: center; gap: 9px;
-      padding: 4px 12px 4px 4px; border-radius: 100px;
-      background: var(--purple-pale); border: 1px solid rgba(91,79,217,.16);
-      text-decoration: none; color: var(--ink);
-      transition: border-color .18s, transform .18s, box-shadow .18s;
-    }
-    .nav-user.show { display: inline-flex; }
-    .nav-user:hover { border-color: var(--purple); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(91,79,217,.16); }
-    .nav-user:focus-visible { outline: 2.5px solid var(--purple); outline-offset: 2px; }
-    .nav-user-avatar {
+    /* ── usuário logado: mesma barra das telas internas ── */
+    .nav-user { display: none; }
+    .nav-user.show { display: inline-flex; align-items: center; gap: 10px; }
+
+    .nav-avatar {
       width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
-      background: var(--purple); color: #fff; overflow: hidden;
+      background: var(--purple); color: #fff; overflow: hidden; padding: 0;
       display: flex; align-items: center; justify-content: center;
-      font-size: 13px; font-weight: 800; letter-spacing: .2px;
+      font-size: 13px; font-weight: 700;
+      border: 2px solid var(--border); text-decoration: none;
+      transition: border-color .2s;
     }
-    .nav-user-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .nav-user-name {
-      font-size: 13px; font-weight: 700; max-width: 120px;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    .nav-avatar:hover { border-color: var(--purple); }
+    .nav-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .btn-logout {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--font); font-size: 13px; font-weight: 500;
+      padding: 0 14px; height: 34px; border-radius: 8px;
+      background: transparent; border: 1px solid var(--border);
+      color: var(--ink-mid); cursor: pointer;
+      transition: background .2s, border-color .2s, color .2s;
     }
-    @media (max-width: 640px) {
-      .nav-user { padding: 3px; }
-      .nav-user-name { display: none; }
-    }
+    .btn-logout:hover { background: var(--coral-pale, rgba(240,96,96,.1)); border-color: var(--coral, #f06060); color: var(--coral, #f06060); }
+    .btn-logout:focus-visible { outline: 2.5px solid var(--purple); outline-offset: 2px; }
+    .btn-logout svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
     .btn-ghost {
       font-family: var(--font-body); font-size: 14px; font-weight: 600;
       color: var(--purple);
@@ -995,10 +995,13 @@
       <a href="cadastro.html" class="btn-solid" id="navSignup">Criar conta</a>
 
       <!-- aparece só quando há sessão ativa -->
-      <a href="perfil.html" class="nav-user" id="navUser" title="Meu perfil">
-        <span class="nav-user-avatar" id="navUserAvatar">?</span>
-        <span class="nav-user-name" id="navUserName">Meu perfil</span>
-      </a>
+      <div class="nav-user" id="navUser">
+        <a href="perfil.html" class="nav-avatar" id="navUserAvatar" title="Meu perfil" aria-label="Abrir meu perfil">?</a>
+        <button type="button" class="btn-logout" id="navLogout">
+          <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Sair
+        </button>
+      </div>
     </div>
 
     <button class="nav-hamburger" aria-label="Abrir menu" id="hamburger">
@@ -1018,9 +1021,12 @@
       <a href="login.html" class="btn-ghost" id="navLoginMobile" onclick="closeMobileMenu()">Entrar</a>
       <a href="cadastro.html" class="btn-solid" id="navSignupMobile" onclick="closeMobileMenu()">Criar conta</a>
       <a href="perfil.html" class="btn-ghost nav-user-mobile" id="navUserMobile" onclick="closeMobileMenu()" style="display:none">
-        <span class="nav-user-avatar" id="navUserAvatarMobile">?</span>
+        <span class="nav-avatar" id="navUserAvatarMobile" style="width:26px;height:26px;font-size:11px">?</span>
         Meu perfil
       </a>
+      <button type="button" class="btn-logout" id="navLogoutMobile" onclick="logoutFromNav()" style="display:none;justify-content:center;width:100%;margin-top:8px">
+        Sair
+      </button>
     </div>
   </div>
 
@@ -1434,26 +1440,33 @@
 
   <script src="assets/js/rmo-core.js"></script>
   <script>
-    // ── Usuário logado: foto no lugar de Entrar / Criar conta ──
-    /* Pinta a foto/avatar guardado na hora (sem esperar rede), e depois confirma
-       com a sessão do Supabase. */
+    // ── Usuário logado: mesma barra das telas internas (foto + Sair) ──
+    /* Pinta a foto guardada na hora, sem esperar rede, e depois confirma a sessão. */
     (function paintAvatarNow() {
       if (!window.RMO) return;
       const saved = RMO.auth.getAvatar();
       if (!saved) return;
+      document.documentElement.setAttribute('data-avatar-rev', String(saved.length) + '-' + (saved.slice(-12)));
       ['navUserAvatar', 'navUserAvatarMobile'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = '<img alt="" src="' + saved + '">';
       });
     })();
 
+    function logoutFromNav() {
+      const done = () => { window.location.href = 'login.html'; };
+      try {
+        Promise.resolve(window.RMO ? RMO.auth.signOut() : null).then(done, done);
+      } catch (_) { done(); }
+    }
+
     (async function navUser() {
-      const link    = document.getElementById('navUser');
+      const box     = document.getElementById('navUser');
       const avatar  = document.getElementById('navUserAvatar');
-      const nameEl  = document.getElementById('navUserName');
       const mLink   = document.getElementById('navUserMobile');
       const mAvatar = document.getElementById('navUserAvatarMobile');
-      if (!link || !window.RMO) return;
+      const mOut    = document.getElementById('navLogoutMobile');
+      if (!box || !window.RMO) return;
 
       let session = null;
       try { session = await RMO.auth.getSession(); } catch (_) {}
@@ -1472,31 +1485,30 @@
       const initials = RMO.util.initials(fullName, user.email);
       const saved = RMO.auth.getAvatar();
 
-      const paint = (el, withImg) => {
+      const paint = (el) => {
         if (!el) return;
-        if (withImg && saved) {
-          el.innerHTML = '<img alt="" src="' + saved + '">';
-        } else {
-          el.textContent = initials || '?';
-        }
+        if (saved) el.innerHTML = '<img alt="" src="' + saved + '">';
+        else el.textContent = initials || '?';
       };
-      paint(avatar, true);
-      paint(mAvatar, true);
+      paint(avatar);
+      paint(mAvatar);
 
-      nameEl.textContent = String(fullName).split(/\s+/)[0] || 'Meu perfil';
-      link.title = fullName ? fullName + ' — abrir meu perfil' : 'Meu perfil';
-      link.setAttribute('aria-label', 'Abrir meu perfil' + (fullName ? ' de ' + fullName : ''));
-      link.classList.add('show');
+      const label = 'Abrir meu perfil' + (fullName ? ' de ' + fullName : '');
+      [avatar, mLink].forEach(el => { if (el) el.setAttribute('aria-label', label); });
+      if (avatar) avatar.title = fullName ? fullName + ' — abrir meu perfil' : 'Meu perfil';
 
-      if (mLink) {
-        mLink.style.display = '';
-        mLink.setAttribute('aria-label', 'Abrir meu perfil' + (fullName ? ' de ' + fullName : ''));
-      }
+      box.classList.add('show');
+      if (mLink) mLink.style.display = '';
+      if (mOut)  mOut.style.display = '';
       ['navLogin', 'navSignup', 'navLoginMobile', 'navSignupMobile'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'none';
       });
     })();
+
+    document.addEventListener('click', (e) => {
+      if (e.target && e.target.closest && e.target.closest('#navLogout')) logoutFromNav();
+    });
 
     // ── Theme toggle ──
     const html = document.documentElement;
