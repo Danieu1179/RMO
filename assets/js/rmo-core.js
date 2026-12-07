@@ -192,6 +192,27 @@
 
     get backendError() { return clientError; },
 
+    /** true quando o Supabase respondeu nesta sessão do navegador */
+    get backendReachable() {
+      try { return sessionStorage.getItem('rmo-backend-ok') === '1'; } catch (_) { return false; }
+    },
+
+    markBackendReachable() {
+      try { sessionStorage.setItem('rmo-backend-ok', '1'); } catch (_) {}
+    },
+
+    /**
+     * Entra no modo local só quando o backend é comprovadamente inalcançável
+     * (sem rede/DNS). Antes disso, tentamos o Supabase mesmo que a página
+     * anterior tenha caído para o modo local — senão um acesso antigo no
+     * modo local nunca mais chega à nuvem.
+     */
+    get useLocal() {
+      return !client || auth.backendReachable === false && auth._forceLocal === true;
+    },
+
+    _forceLocal: false,
+
     /** Sessão atual, seja do Supabase ou do modo local. */
     async getSession() {
       if (client) {
@@ -257,6 +278,7 @@
         try {
           const { data, error } = await client.auth.signInWithPassword({ email, password });
           if (!error && data && data.session) {
+            auth.markBackendReachable();
             return { data: { user: data.user, local: false }, error: null };
           }
           if (error) {
@@ -268,9 +290,12 @@
             if (!known && /fetch|network|Failed to fetch|timeout/i.test(error.message || '')) {
               throw new Error('network');
             }
+            /* Resposta real do servidor: conta da nuvem não existe/está errada.
+               Não caímos para o modo local para não mascarar o erro. */
+            auth.markBackendReachable();
             return { error: { message: known || error.message, code: error.message } };
           }
-        } catch (_) { /* segue para o modo local */ }
+        } catch (_) { /* backend inalcançável: segue para o modo local */ }
       }
       const local = localAuth.signIn({ email, password });
       if (local.error) return local;

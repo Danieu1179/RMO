@@ -309,6 +309,8 @@
       z-index: 999; transition: opacity .4s;
     }
     .page-loader.hidden { opacity: 0; pointer-events: none; }
+    /* o loader nunca pode bloquear cliques — some sozinho ao sair da página */
+    .page-loader { pointer-events: none; }
     .loader-logo { font-size: 28px; font-weight: 800; color: var(--purple); letter-spacing: -.5px; margin-bottom: 16px; }
     .loader-bar { width: 160px; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
     .loader-bar::after { content: ''; display: block; height: 100%; width: 40%; background: var(--purple); border-radius: 2px; animation: loadSlide 1s ease-in-out infinite alternate; }
@@ -729,14 +731,20 @@
     document.getElementById('statProfileDelta').textContent =
       pct >= 100 ? '✓ Tudo preenchido' : '↑ Continue preenchendo';
 
-    document.getElementById('pageLoader').classList.add('hidden');
-    setTimeout(() => {
-      const loader = document.getElementById('pageLoader');
-      if (loader) loader.remove();
-    }, 500);
+    hideLoader();
   }
 
-  loadDashboard();
+  /* ── Loader: some sempre, mesmo se o carregamento falhar ── */
+  function hideLoader() {
+    const loader = document.getElementById('pageLoader');
+    if (!loader) return;
+    loader.classList.add('hidden');
+    setTimeout(() => { if (loader.parentNode) loader.remove(); }, 500);
+  }
+  /* trava de segurança: 6s e o loader sai de qualquer jeito */
+  setTimeout(hideLoader, 6000);
+
+  loadDashboard().catch(() => hideLoader());
 </script>
 </body>
 </html>

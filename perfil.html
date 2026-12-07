@@ -293,8 +293,9 @@
       font-size: 13px; font-weight: 500;
       border: 1.5px solid var(--border); color: var(--ink-mid);
       cursor: pointer; transition: all .18s; user-select: none;
-      background: var(--card);
+      background: var(--card); font-family: var(--font);
     }
+    .interest-chip:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
     .interest-chip svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
     .interest-chip:hover { border-color: var(--purple); color: var(--purple); background: var(--purple-pale); }
     .interest-chip.selected { border-color: var(--purple); color: var(--purple); background: var(--purple-pale); }
@@ -616,14 +617,23 @@
       </div>
       <p style="font-size:13px;color:var(--ink-soft);margin-bottom:16px">Selecione as áreas que mais combinam com você. Usamos isso para personalizar suas recomendações.</p>
 
-      <div class="interests-grid" id="interestsGrid">
+      <div class="alert alert-success" id="alertInterests">
+        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        <span>Interesses salvos com sucesso!</span>
+      </div>
+      <div class="alert alert-error" id="alertInterestsErr">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span id="alertInterestsErrMsg">Erro ao salvar.</span>
+      </div>
+
+      <div class="interests-grid" id="interestsGrid" role="group" aria-label="Áreas de interesse">
         <!-- preenchido via JS -->
       </div>
 
       <div class="card-footer">
         <button type="button" class="btn-save" id="saveInterests">
-          <span>Salvar interesses</span>
-          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          <span id="saveInterestsText">Salvar interesses</span>
+          <svg viewBox="0 0 24 24" id="saveInterestsIcon"><polyline points="20 6 9 17 4 12"/></svg>
         </button>
       </div>
     </div>
@@ -697,9 +707,10 @@
   function renderInterests() {
     const grid = document.getElementById('interestsGrid');
     grid.innerHTML = INTERESTS.map(i => `
-      <div class="interest-chip ${selectedInterests.includes(i.id) ? 'selected' : ''}" data-id="${i.id}">
+      <button type="button" class="interest-chip ${selectedInterests.includes(i.id) ? 'selected' : ''}"
+              data-id="${i.id}" role="checkbox" aria-checked="${selectedInterests.includes(i.id)}">
         ${i.icon} ${i.label}
-      </div>
+      </button>
     `).join('');
     grid.querySelectorAll('.interest-chip').forEach(chip => {
       chip.addEventListener('click', () => {
@@ -707,9 +718,11 @@
         if (selectedInterests.includes(id)) {
           selectedInterests = selectedInterests.filter(x => x !== id);
           chip.classList.remove('selected');
+          chip.setAttribute('aria-checked', 'false');
         } else {
           selectedInterests.push(id);
           chip.classList.add('selected');
+          chip.setAttribute('aria-checked', 'true');
         }
         updateCompletion();
       });
@@ -830,10 +843,36 @@
   });
 
   /* ── Save interests ── */
-  document.getElementById('saveInterests').addEventListener('click', async () => {
+  const saveInterestsBtn = document.getElementById('saveInterests');
+  const saveInterestsTxt = document.getElementById('saveInterestsText');
+  saveInterestsBtn.addEventListener('click', async () => {
+    const ok   = document.getElementById('alertInterests');
+    const fail = document.getElementById('alertInterestsErr');
+    ok.classList.remove('show');
+    fail.classList.remove('show');
+
+    saveInterestsBtn.disabled = true;
+    saveInterestsTxt.textContent = 'Salvando...';
+
     try {
-      await RMO.auth.saveProfile({ interests: selectedInterests });
-    } catch {}
+      const { error } = await RMO.auth.saveProfile({ interests: selectedInterests });
+      if (error) {
+        document.getElementById('alertInterestsErrMsg').textContent =
+          error.message || 'Não foi possível salvar seus interesses. Tente novamente.';
+        fail.classList.add('show');
+      } else {
+        ok.classList.add('show');
+        updateCompletion();
+        setTimeout(() => ok.classList.remove('show'), 3500);
+      }
+    } catch (err) {
+      document.getElementById('alertInterestsErrMsg').textContent =
+        'Não foi possível salvar seus interesses. Tente novamente.';
+      fail.classList.add('show');
+    } finally {
+      saveInterestsBtn.disabled = false;
+      saveInterestsTxt.textContent = 'Salvar interesses';
+    }
   });
 
   /* ── Delete account ── */

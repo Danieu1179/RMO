@@ -10,16 +10,20 @@
      pontos da dimensão  = Σ (peso da afirmação × peso da alternativa)
      máximo da dimensão  = Σ (peso da afirmação × 4)
      percentual          = pontos ÷ máximo × 100
+
+   Escala (espelha as alternativas do teste de referência):
+     1 Discordo totalmente · 2 Discordo em partes · 3 Neutro · 4 Concordo totalmente
+   "Neutro" vale o ponto do meio (2,5): não soma nem subtrai tendência.
    ========================================================================== */
 (function (global) {
   'use strict';
 
   /* ── Alternativas (mesma escala em todas as perguntas) ─────────────────── */
   const SCALE = [
-    { prefix: '1', weight: 1, label: 'Não concordo' },
-    { prefix: '2', weight: 2, label: 'Concordo parcialmente' },
-    { prefix: '3', weight: 3, label: 'Concordo' },
-    { prefix: '4', weight: 4, label: 'Concordo plenamente' }
+    { prefix: '1', weight: 1,   label: 'Discordo totalmente' },
+    { prefix: '2', weight: 2,   label: 'Discordo em partes' },
+    { prefix: '3', weight: 2.5, label: 'Neutro' },
+    { prefix: '4', weight: 4,   label: 'Concordo totalmente' }
   ];
 
   /* ── As 8 dimensões (inteligências) ────────────────────────────────────── */

@@ -448,11 +448,19 @@
             'Você precisa confirmar seu e-mail antes de entrar. ' +
             '<a href="#" id="resendLink" style="color:inherit;font-weight:700;text-decoration:underline">Reenviar e-mail</a>';
           document.getElementById('alertError').classList.add('show');
-          document.getElementById('resendLink')?.addEventListener('click', async (e) => {
+          const resendLink = document.getElementById('resendLink');
+          if (resendLink) resendLink.addEventListener('click', async (e) => {
             e.preventDefault();
-            await RMO.auth.client.auth.resend({ type: 'signup', email });
-            document.getElementById('alertErrorMsg').textContent = 'E-mail de confirmação reenviado! Verifique sua caixa de entrada e o spam.';
+            e.target.textContent = 'Enviando...';
+            try {
+              await RMO.auth.client.auth.resend({ type: 'signup', email });
+              document.getElementById('alertErrorMsg').textContent = 'E-mail de confirmação reenviado! Verifique sua caixa de entrada e o spam.';
+            } catch (_) {
+              document.getElementById('alertErrorMsg').textContent = 'Não foi possível reenviar agora. Tente novamente em alguns minutos.';
+            }
           });
+        } else if (/fetch|network|Failed to fetch|timeout|demorou/i.test(error.message || '')) {
+          showAlert('error', 'Não foi possível falar com o servidor. Verifique sua conexão e tente novamente.');
         } else {
           showAlert('error', error.message);
         }
