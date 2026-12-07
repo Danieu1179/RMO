@@ -366,6 +366,8 @@
       z-index: 999; transition: opacity .4s;
     }
     .page-loader.hidden { opacity: 0; pointer-events: none; }
+    /* o loader nunca pode bloquear cliques — some sozinho ao sair da página */
+    .page-loader { pointer-events: none; }
     .loader-logo { font-size: 28px; font-weight: 800; color: var(--purple); letter-spacing: -.5px; margin-bottom: 16px; }
     .loader-bar {
       width: 160px; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden;
@@ -439,7 +441,7 @@
     <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
     Meu Perfil
   </a>
-  <a href="#" class="sidebar-link">
+  <a href="teste-vocacional.html" class="sidebar-link">
     <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
     Teste Vocacional
   </a>
@@ -929,15 +931,19 @@
     renderInterests();
     updateCompletion();
 
-    /* hide loader */
-    document.getElementById('pageLoader').classList.add('hidden');
-    setTimeout(() => {
-      const loader = document.getElementById('pageLoader');
-      if (loader) loader.remove();
-    }, 500);
+    hideLoader();
   }
 
-  loadProfile();
+  /* ── Loader: some sempre, mesmo se o carregamento falhar ── */
+  function hideLoader() {
+    const loader = document.getElementById('pageLoader');
+    if (!loader) return;
+    loader.classList.add('hidden');
+    setTimeout(() => { if (loader.parentNode) loader.remove(); }, 500);
+  }
+  setTimeout(hideLoader, 6000);
+
+  loadProfile().catch(() => hideLoader());
 
   /* live completion update on input */
   ['firstName','lastName','age','city','stage','bio'].forEach(id => {
