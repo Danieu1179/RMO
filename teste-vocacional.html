@@ -612,7 +612,10 @@
       if (valid.indexOf(v) !== -1) answers[id] = v;
     });
     if (!Object.keys(answers).length) return null;
-    return { answers, index: Math.min(draft.index || 0, TOTAL - 1) };
+    /* se o rascunho tinha terminado na última afirmação, volta para a 1ª */
+    let index = Math.min(Math.max(Number(draft.index) || 0, 0), TOTAL - 1);
+    if (index >= TOTAL - 1 && Object.keys(answers).length < TOTAL) index = 0;
+    return { answers, index };
   }
 
   function startQuiz() {
@@ -778,7 +781,7 @@
       card.className = 'dim-card';
       card.innerHTML =
         '<div class="dim-head">' +
-          '<div class="dim-badge" style="background:' + dim.color + '">' + (i === 0 && !tied ? '★' : (i + 1) + 'º') + '</div>' +
+          '<div class="dim-badge" style="background:' + dim.color + '">' + (i === 0 ? '★' : (i + 1) + 'º') + '</div>' +
           '<div>' +
             '<div class="dim-name">' + dim.name + '</div>' +
             '<div class="dim-pct">' + dim.percent + '% · ' + dim.points + ' de ' + dim.max + ' pontos</div>' +
