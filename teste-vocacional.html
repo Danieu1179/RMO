@@ -200,6 +200,13 @@
       content: ''; width: 8px; height: 8px; border-radius: 50%;
       background: transparent; transition: background .15s;
     }
+    .option-key {
+      width: 20px; flex-shrink: 0; text-align: center;
+      font-size: 11px; font-weight: 700; color: var(--ink-soft);
+      border-right: 1px solid var(--border); padding-right: 8px; margin-right: -2px;
+    }
+    .option[aria-checked="true"] .option-key { color: var(--purple); border-color: rgba(91,79,217,.3); }
+    .option:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
     .option[aria-checked="true"] { border-color: var(--purple); background: var(--purple-pale); color: var(--purple); font-weight: 700; }
     .option[aria-checked="true"] .option-dot { border-color: var(--purple); background: var(--purple); }
     .option[aria-checked="true"] .option-dot::after { background: #fff; }
@@ -213,6 +220,20 @@
     .quiz-error.show { display: flex; }
     .quiz-error svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
     .keyboard-hint { margin-top: 18px; font-size: 11.5px; color: var(--ink-soft); text-align: center; }
+
+    /* revisão das respostas */
+    .review summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; }
+    .review summary::-webkit-details-marker { display: none; }
+    .review[open] .chev { transform: rotate(180deg); }
+    .review .chev { transition: transform .2s; display: inline-flex; }
+    .review .chev svg { width: 18px; height: 18px; fill: none; stroke: var(--ink-soft); stroke-width: 2; }
+    .review-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; }
+    .review-item { display: flex; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); }
+    .review-num { font-size: 11px; font-weight: 700; color: var(--ink-soft); min-width: 18px; padding-top: 2px; }
+    .review-q { margin: 0 0 6px; font-size: 13px; line-height: 1.5; color: var(--ink); }
+    .review-a { margin: 0; font-size: 12px; font-weight: 600; color: var(--purple); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .review-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .review-dim { font-weight: 500; color: var(--ink-soft); margin-left: auto; font-size: 11px; }
     kbd {
       font-family: var(--font); font-size: 10.5px; font-weight: 700;
       background: var(--bg); border: 1px solid var(--border); border-bottom-width: 2px;
@@ -447,7 +468,7 @@
       </button>
     </div>
 
-    <p class="keyboard-hint">Atalhos: <kbd>1</kbd>–<kbd>4</kbd> para responder · <kbd>←</kbd> <kbd>→</kbd> para navegar</p>
+    <p class="keyboard-hint">Atalhos: <kbd>1</kbd>–<kbd>7</kbd> para responder · <kbd>←</kbd> <kbd>→</kbd> para navegar</p>
   </section>
 
   <!-- ══ 3. RESULTADO ══ -->
@@ -475,6 +496,19 @@
           Outros pontos fortes
         </h2>
         <div id="otherDims"></div>
+      </div>
+
+      <div class="top-block">
+        <details class="review">
+          <summary>
+            <h2 class="section-title" style="margin:0;display:inline-flex">
+              <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              Revisar minhas respostas
+            </h2>
+            <span class="chev"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
+          </summary>
+          <ol class="review-list" id="reviewList"></ol>
+        </details>
       </div>
 
       <div class="notice">
@@ -526,7 +560,7 @@
 
   const state = {
     index: 0,
-    answers: {},          // { questionId: '1'..'4' }
+    answers: {},          // { questionId: '1'..'7' }
     finished: false,
     session: null
   };
@@ -565,12 +599,27 @@
 
   consent.addEventListener('change', () => { startBtn.disabled = !consent.checked; });
 
-  startBtn.addEventListener('click', () => {
-    // Rascunho: retoma de onde parou, se houver
+  /* Um rascunho só é reaproveitado se as respostas ainda forem válidas na
+     escala atual. Rascunhos de versões antigas (escala de 4 pontos) são
+     descartados — senão o resultado sai errado, como 25% em tudo. */
+  function validDraft() {
     const draft = RMO.auth.getQuizDraft();
-    if (draft && draft.answers && Object.keys(draft.answers).length && !draft.finished) {
+    if (!draft || draft.finished || !draft.answers) return null;
+    const valid = Q.scale.map(a => a.prefix);
+    const answers = {};
+    Object.keys(draft.answers).forEach(id => {
+      const v = String(draft.answers[id]);
+      if (valid.indexOf(v) !== -1) answers[id] = v;
+    });
+    if (!Object.keys(answers).length) return null;
+    return { answers, index: Math.min(draft.index || 0, TOTAL - 1) };
+  }
+
+  function startQuiz() {
+    const draft = validDraft();
+    if (draft) {
       state.answers = draft.answers;
-      state.index = Math.min(draft.index || 0, TOTAL - 1);
+      state.index = draft.index;
     } else {
       state.answers = {};
       state.index = 0;
@@ -578,7 +627,9 @@
     state.finished = false;
     show('quiz');
     renderQuestion();
-  });
+  }
+
+  startBtn.addEventListener('click', startQuiz);
 
   /* ── QUIZ ───────────────────────────────────────────────────────────── */
   function renderQuestion() {
@@ -606,7 +657,10 @@
       btn.setAttribute('role', 'radio');
       btn.setAttribute('aria-checked', String(current === alt.prefix));
       btn.dataset.prefix = alt.prefix;
-      btn.innerHTML = '<span class="option-dot" aria-hidden="true"></span><span>' + alt.label + '</span>';
+      btn.innerHTML =
+        '<span class="option-key" aria-hidden="true">' + alt.prefix + '</span>' +
+        '<span class="option-dot" aria-hidden="true"></span>' +
+        '<span>' + alt.label + '</span>';
       btn.addEventListener('click', () => select(alt.prefix));
       box.appendChild(btn);
     });
@@ -630,8 +684,9 @@
 
     RMO.auth.saveQuizDraft({ answers: state.answers, index: state.index, finished: false });
 
-    // autoavança com um respiro para o usuário ver a seleção
-    window.setTimeout(() => { next(true); }, 220);
+    /* Sem avanço automático: a pessoa só segue ao clicar em "Próxima".
+       Isso permite rever e trocar a resposta com calma. */
+    nextBtn.focus({ preventScroll: true });
   }
 
   function next(auto) {
@@ -658,7 +713,7 @@
     if (screens.quiz.classList.contains('hidden')) return;
     if (e.target && /input|textarea|select/i.test(e.target.tagName)) return;
 
-    if (/^[1-4]$/.test(e.key)) { select(e.key); }
+    if (/^[1-7]$/.test(e.key)) { select(e.key); }
     else if (e.key === 'ArrowRight') { next(false); }
     else if (e.key === 'ArrowLeft') { prev(); }
   });
@@ -675,6 +730,9 @@
 
     const result = Q.score(state.answers);
     result.mode = RMO.auth.backendAvailable ? 'supabase' : 'local';
+    /* guarda a resposta de cada afirmação — a pessoa pode revisar no resultado */
+    result.answers = state.answers;
+    result.scale = Q.scale.map(a => ({ prefix: a.prefix, label: a.label, weight: a.weight }));
     RMO.auth.saveQuizResult(result);
     RMO.auth.clearQuizDraft();
     state.finished = true;
@@ -720,7 +778,7 @@
       card.className = 'dim-card';
       card.innerHTML =
         '<div class="dim-head">' +
-          '<div class="dim-badge" style="background:' + dim.color + '">' + (i + 1) + 'º</div>' +
+          '<div class="dim-badge" style="background:' + dim.color + '">' + (i === 0 && !tied ? '★' : (i + 1) + 'º') + '</div>' +
           '<div>' +
             '<div class="dim-name">' + dim.name + '</div>' +
             '<div class="dim-pct">' + dim.percent + '% · ' + dim.points + ' de ' + dim.max + ' pontos</div>' +
@@ -754,7 +812,34 @@
       otherBox.appendChild(d);
     });
 
+    renderReview(result);
+
     show('result');
+  }
+
+  /* ── Revisão das respostas (a pessoa vê o que marcou em cada afirmação) ── */
+  function renderReview(result) {
+    const box = $('reviewList');
+    if (!box) return;
+    const answers = result.answers || {};
+    const labels = {};
+    (result.scale || []).forEach(a => { labels[a.prefix] = a.label; });
+
+    box.innerHTML = Q.questions.map((q, i) => {
+      const given = String(answers[q.id] || '');
+      const dim = Q.dimensions[q.dimension];
+      return '<li class="review-item">' +
+        '<span class="review-num">' + (i + 1) + '</span>' +
+        '<div class="review-body">' +
+          '<p class="review-q">' + q.text + '</p>' +
+          '<p class="review-a">' +
+            '<span class="review-dot" style="background:' + dim.color + '"></span>' +
+            (given ? labels[given] || '—' : 'Não respondida') +
+            '<span class="review-dim">' + dim.name + '</span>' +
+          '</p>' +
+        '</div>' +
+      '</li>';
+    }).join('');
   }
 
   /* ── AÇÕES DO RESULTADO ─────────────────────────────────────────────── */
