@@ -460,14 +460,21 @@
       .split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
   }
 
+  /** minúsculas e sem acento, para "habito" achar "hábito" */
+  const norm = (s) => String(s == null ? '' : s)
+    .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
   function matches(book) {
     if (filterCat !== 'all' && book.category !== filterCat) return false;
     if (!query) return true;
-    const hay = [book.title, book.author, book.pitch, book.subtitle,
+    const hay = norm([
+      book.title, book.author, book.pitch, book.subtitle, book.original,
       (B.categoryOf(book.category) || {}).label,
-      (book.dims || []).map(d => B.dimInfo(d).name).join(' ')
-    ].join(' ').toLowerCase();
-    return hay.indexOf(query) !== -1;
+      (book.dims || []).map(d => B.dimInfo(d).name).join(' '),
+      (book.ideas || []).map(i => i.title).join(' ')
+    ].join(' '));
+    /* todas as palavras digitadas precisam aparecer */
+    return norm(query).split(/\s+/).filter(Boolean).every(w => hay.indexOf(w) !== -1);
   }
 
   function render() {
@@ -515,7 +522,7 @@
   });
 
   $('searchInput').addEventListener('input', (e) => {
-    query = e.target.value.trim().toLowerCase();
+    query = e.target.value.trim();
     render();
   });
 
