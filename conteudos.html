@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conteúdos — RMO</title>
+  <meta name="description" content="Biblioteca de leituras do RMO: fichas de livros sobre autoconhecimento, hábitos, comunicação, liderança e estudo." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/rmo-core.js"></script>
+  <script src="assets/js/rmo-quiz-data.js"></script>
+  <script src="assets/js/rmo-books.js"></script>
+
+  <style>
+    :root {
+      --purple: #5B4FD9; --purple-dark: #3B2FB5; --purple-pale: #EEEDFE; --purple-mid: #7B6FEF;
+      --teal: #2EC4A9; --teal-pale: #E1F5F0;
+      --amber: #F59E0B; --amber-pale: #FEF3C7;
+      --coral: #F06060; --coral-pale: #FEE2E2;
+      --green: #22C55E; --green-pale: #DCFCE7;
+      --ink: #1A1535; --ink-mid: #3D3660; --ink-soft: #6B6490;
+      --bg: #F8F7FF; --card: #FFFFFF; --border: rgba(91,79,217,.12);
+      --shadow-sm: 0 2px 12px rgba(91,79,217,.07);
+      --shadow-md: 0 6px 28px rgba(91,79,217,.12);
+      --font: 'Plus Jakarta Sans', Arial, sans-serif;
+      --r-sm: 8px; --r-md: 14px; --r-lg: 22px; --r-xl: 32px;
+      --nav-h: 64px; --sidebar-w: 240px;
+    }
+    [data-theme="dark"] {
+      --ink: #EAE8FF; --ink-mid: #B8B4D8; --ink-soft: #7E7A9E;
+      --bg: #0F0D1A; --card: #1E1B33; --border: rgba(168,159,248,.12);
+      --purple-pale: rgba(91,79,217,.18); --teal-pale: rgba(46,196,169,.12);
+      --amber-pale: rgba(245,158,11,.12); --coral-pale: rgba(240,96,96,.12);
+      --green-pale: rgba(34,197,94,.12);
+      --shadow-sm: 0 2px 12px rgba(0,0,0,.3); --shadow-md: 0 6px 28px rgba(0,0,0,.4);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font); background: var(--bg); color: var(--ink);
+      min-height: 100vh; -webkit-font-smoothing: antialiased;
+      transition: background .3s, color .3s;
+    }
+    a { color: inherit; }
+
+    /* ── TOP NAV (igual ao dashboard) ── */
+    .topnav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      height: var(--nav-h);
+      background: var(--card); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; box-shadow: var(--shadow-sm);
+    }
+    .topnav-left { display: flex; align-items: center; gap: 14px; }
+    .nav-logo { display: flex; align-items: center; gap: 9px; text-decoration: none; }
+    .nav-logo-mark { width: 32px; height: 32px; background: var(--purple); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .nav-logo-mark svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+    .nav-logo-name { font-size: 18px; font-weight: 800; color: var(--purple); letter-spacing: -.4px; }
+    .nav-sep { width: 1px; height: 22px; background: var(--border); }
+    .nav-page-title { font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+    .topnav-right { display: flex; align-items: center; gap: 10px; }
+
+    .theme-btn {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--purple-pale); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--purple); transition: transform .2s;
+    }
+    .theme-btn:hover { transform: rotate(20deg); }
+    .theme-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+    .icon-sun { display: none; } .icon-moon { display: block; }
+    [data-theme="dark"] .icon-sun { display: block; }
+    [data-theme="dark"] .icon-moon { display: none; }
+
+    .nav-avatar {
+      width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+      background: var(--purple); color: #fff; overflow: hidden; padding: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700;
+      border: 2px solid var(--border); text-decoration: none;
+      transition: border-color .2s;
+    }
+    .nav-avatar:hover { border-color: var(--purple); }
+    .nav-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .btn-logout {
+      display: flex; align-items: center; gap: 6px;
+      font-family: var(--font); font-size: 13px; font-weight: 500;
+      padding: 0 14px; height: 34px; border-radius: 8px;
+      background: transparent; border: 1px solid var(--border);
+      color: var(--ink-mid); cursor: pointer; transition: all .2s;
+    }
+    .btn-logout:hover { background: var(--coral-pale); border-color: var(--coral); color: var(--coral); }
+    .btn-logout svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+    .btn-enter {
+      font-family: var(--font); font-size: 13px; font-weight: 700;
+      padding: 0 16px; height: 34px; border-radius: 8px; display: inline-flex;
+      align-items: center; background: var(--purple); color: #fff;
+      text-decoration: none; border: 1px solid var(--purple);
+    }
+    .btn-enter:hover { background: var(--purple-dark); border-color: var(--purple-dark); }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      position: fixed; top: var(--nav-h); left: 0; bottom: 0; width: var(--sidebar-w);
+      background: var(--card); border-right: 1px solid var(--border);
+      padding: 20px 14px; overflow-y: auto; z-index: 90;
+    }
+    .sidebar-section {
+      display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .8px;
+      text-transform: uppercase; color: var(--ink-soft);
+      padding: 0 10px; margin: 4px 0 8px;
+    }
+    .sidebar-section:not(:first-child) { margin-top: 22px; }
+    .sidebar-link {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 10px; border-radius: var(--r-sm);
+      font-size: 13.5px; font-weight: 500; color: var(--ink-mid);
+      text-decoration: none; cursor: pointer; margin-bottom: 2px;
+      background: none; border: none; width: 100%; text-align: left;
+      font-family: var(--font); transition: background .15s, color .15s;
+    }
+    .sidebar-link svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; flex-shrink: 0; }
+    .sidebar-link:hover { background: var(--purple-pale); color: var(--purple); }
+    .sidebar-link.active { background: var(--purple-pale); color: var(--purple); font-weight: 600; }
+
+    /* ── MAIN ── */
+    .main { margin-left: var(--sidebar-w); padding: calc(var(--nav-h) + 28px) 32px 64px; max-width: 1320px; }
+
+    .page-head { margin-bottom: 24px; }
+    .page-title { font-size: 27px; font-weight: 800; letter-spacing: -.6px; margin-bottom: 6px; }
+    .page-sub { font-size: 14px; color: var(--ink-soft); line-height: 1.6; max-width: 640px; }
+
+    /* filtros */
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 22px 0 20px; }
+    .search {
+      flex: 1; min-width: 220px; position: relative;
+    }
+    .search input {
+      width: 100%; height: 42px; padding: 0 14px 0 40px;
+      border-radius: 100px; border: 1.5px solid var(--border);
+      background: var(--card); color: var(--ink); font-family: var(--font); font-size: 13.5px;
+      outline: none; transition: border-color .2s;
+    }
+    .search input:focus { border-color: var(--purple); }
+    .search svg {
+      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+      width: 15px; height: 15px; fill: none; stroke: var(--ink-soft); stroke-width: 2; stroke-linecap: round;
+    }
+    .chip {
+      height: 36px; padding: 0 15px; border-radius: 100px;
+      border: 1.5px solid var(--border); background: var(--card); color: var(--ink-mid);
+      font-family: var(--font); font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: all .18s; white-space: nowrap;
+    }
+    .chip:hover { border-color: var(--purple); color: var(--purple); }
+    .chip[aria-pressed="true"] { background: var(--purple); border-color: var(--purple); color: #fff; }
+    .chip:focus-visible { outline: 2.5px solid var(--purple); outline-offset: 2px; }
+
+    /* grid de livros */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+
+    .book {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg);
+      overflow: hidden; box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column;
+      transition: transform .18s, box-shadow .18s, border-color .18s;
+    }
+    .book:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--purple); }
+
+    .book-cover {
+      height: 118px; position: relative; display: flex; align-items: flex-end;
+      padding: 16px; color: #fff; overflow: hidden;
+    }
+    .book-cover::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,.22), rgba(0,0,0,.18));
+    }
+    .book-cover-initials {
+      position: relative; z-index: 1; font-size: 42px; font-weight: 800;
+      letter-spacing: -2px; opacity: .9; line-height: 1;
+    }
+    .book-cat {
+      position: absolute; top: 14px; left: 14px; z-index: 2;
+      font-size: 10.5px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase;
+      padding: 4px 10px; border-radius: 100px;
+      background: rgba(255,255,255,.9); color: #1A1535;
+    }
+
+    .book-body { padding: 16px 18px 18px; display: flex; flex-direction: column; flex: 1; }
+    .book-title { font-size: 15.5px; font-weight: 800; letter-spacing: -.3px; margin-bottom: 4px; line-height: 1.3; }
+    .book-author { font-size: 12px; color: var(--ink-soft); margin-bottom: 12px; }
+    .book-pitch { font-size: 13px; line-height: 1.6; color: var(--ink-mid); flex: 1; }
+    .book-meta {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);
+    }
+    .tag {
+      font-size: 10.5px; font-weight: 600; padding: 3px 9px; border-radius: 100px;
+      background: var(--purple-pale); color: var(--purple);
+    }
+    .book-time { font-size: 11.5px; color: var(--ink-soft); margin-left: auto; }
+    .book-open {
+      margin-top: 14px; width: 100%; height: 40px; border-radius: var(--r-sm);
+      border: none; background: var(--purple-pale); color: var(--purple);
+      font-family: var(--font); font-size: 13px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      transition: background .18s;
+    }
+    .book-open:hover { background: rgba(91,79,217,.22); }
+    .book-open:focus-visible { outline: 2.5px solid var(--purple); outline-offset: 2px; }
+    .book-open svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+    .empty {
+      grid-column: 1 / -1; text-align: center; padding: 60px 20px;
+      color: var(--ink-soft); font-size: 14px;
+    }
+
+    /* ── LEITOR (modal) ── */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 200; background: rgba(15,13,26,.55);
+      backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center;
+      padding: 24px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .reader {
+      background: var(--card); border-radius: var(--r-xl); width: min(760px, 100%);
+      max-height: calc(100vh - 48px); overflow-y: auto; position: relative;
+      box-shadow: 0 30px 80px rgba(0,0,0,.35);
+    }
+    .reader-hero { padding: 30px 32px 26px; color: #fff; position: relative; }
+    .reader-hero::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,.16), rgba(0,0,0,.2));
+    }
+    .reader-hero > * { position: relative; z-index: 1; }
+    .reader-cat {
+      display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .5px;
+      text-transform: uppercase; padding: 4px 10px; border-radius: 100px;
+      background: rgba(255,255,255,.9); color: #1A1535; margin-bottom: 12px;
+    }
+    .reader-title { font-size: 24px; font-weight: 800; letter-spacing: -.6px; line-height: 1.25; margin-bottom: 6px; }
+    .reader-sub { font-size: 13px; opacity: .9; margin-bottom: 12px; }
+    .reader-by { font-size: 12.5px; opacity: .85; }
+
+    .reader-close {
+      position: absolute; top: 18px; right: 18px; z-index: 3;
+      width: 34px; height: 34px; border-radius: 50%;
+      background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35);
+      color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .reader-close:hover { background: rgba(255,255,255,.34); }
+    .reader-close svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+
+    .reader-body { padding: 26px 32px 34px; }
+    .reader-why {
+      font-size: 13.5px; line-height: 1.7; color: var(--ink-mid);
+      background: var(--purple-pale); border-radius: var(--r-md);
+      padding: 14px 16px; margin-bottom: 24px;
+    }
+    .reader-why strong { color: var(--purple); }
+
+    .reader-h {
+      font-size: 12px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase;
+      color: var(--ink-soft); margin: 24px 0 12px;
+    }
+    .idea { display: flex; gap: 14px; margin-bottom: 18px; }
+    .idea-num {
+      flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
+      background: var(--purple-pale); color: var(--purple);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 800;
+    }
+    .idea-title { font-size: 14px; font-weight: 700; margin-bottom: 5px; }
+    .idea-text { font-size: 13.5px; line-height: 1.72; color: var(--ink-mid); }
+
+    .quote-box {
+      margin: 22px 0; padding: 18px 20px; border-left: 3px solid var(--purple);
+      background: var(--bg); border-radius: 0 var(--r-md) var(--r-md) 0;
+      font-size: 14.5px; font-style: italic; line-height: 1.65; color: var(--ink-mid);
+    }
+
+    .exercise {
+      border: 1.5px dashed var(--border); border-radius: var(--r-md);
+      padding: 18px 20px; margin: 22px 0;
+    }
+    .exercise h4 {
+      font-size: 13.5px; font-weight: 800; margin-bottom: 8px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .exercise h4 svg { width: 15px; height: 15px; fill: none; stroke: var(--purple); stroke-width: 2; stroke-linecap: round; }
+    .exercise p { font-size: 13.5px; line-height: 1.7; color: var(--ink-mid); }
+
+    .reader-footer {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border);
+    }
+    .reader-footer .label { font-size: 11.5px; color: var(--ink-soft); margin-right: 4px; }
+    .dim-pill {
+      font-size: 11.5px; font-weight: 600; padding: 4px 11px; border-radius: 100px;
+      border: 1px solid var(--border); color: var(--ink-mid);
+    }
+    .reader-note {
+      font-size: 11.5px; color: var(--ink-soft); line-height: 1.6;
+      margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border);
+    }
+
+    .page-loader {
+      position: fixed; inset: 0; background: var(--bg); pointer-events: none;
+      display: flex; align-items: center; justify-content: center; z-index: 999;
+      transition: opacity .4s;
+    }
+    .page-loader.hidden { opacity: 0; }
+    .loader-logo { font-size: 28px; font-weight: 800; color: var(--purple); letter-spacing: -.5px; }
+
+    /* ── RESPONSIVO ── */
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; padding: calc(var(--nav-h) + 20px) 16px 48px; }
+      .reader-hero, .reader-body { padding-left: 20px; padding-right: 20px; }
+      .nav-page-title, .nav-sep { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="page-loader" id="pageLoader"><div class="loader-logo">RMO.</div></div>
+
+<!-- TOP NAV -->
+<nav class="topnav">
+  <div class="topnav-left">
+    <a href="index.html" class="nav-logo">
+      <div class="nav-logo-mark">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>
+      </div>
+      <span class="nav-logo-name">RMO.</span>
+    </a>
+    <div class="nav-sep"></div>
+    <span class="nav-page-title">Conteúdos</span>
+  </div>
+  <div class="topnav-right">
+    <button class="theme-btn" id="themeToggle" aria-label="Alternar tema">
+      <svg class="icon-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <svg class="icon-sun"  viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+    </button>
+    <a href="perfil.html" class="nav-avatar" id="navAvatar" title="Meu perfil">?</a>
+    <button class="btn-logout" id="logoutBtn">
+      <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Sair
+    </button>
+    <a href="login.html" class="btn-enter" id="btnEnter" style="display:none">Entrar</a>
+  </div>
+</nav>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <span class="sidebar-section">Menu</span>
+  <a href="dashboard.html" class="sidebar-link">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    Dashboard
+  </a>
+  <a href="perfil.html" class="sidebar-link">
+    <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    Meu Perfil
+  </a>
+  <a href="teste-vocacional.html" class="sidebar-link">
+    <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    Teste Vocacional
+  </a>
+  <a href="conteudos.html" class="sidebar-link active">
+    <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    Conteúdos
+  </a>
+
+  <span class="sidebar-section">Conta</span>
+  <a href="perfil.html#seguranca" class="sidebar-link">
+    <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    Segurança
+  </a>
+  <button class="sidebar-link" id="logoutSidebar" style="color:var(--coral)">
+    <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+    Sair da conta
+  </button>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="page-head">
+    <h1 class="page-title">Conteúdos</h1>
+    <p class="page-sub">
+      Fichas de leitura sobre autoconhecimento, hábitos, comunicação, liderança e estudo —
+      cada uma com as ideias centrais, um exercício prático e a ligação com o seu perfil vocacional.
+    </p>
+  </div>
+
+  <div class="toolbar">
+    <div class="search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" id="searchInput" placeholder="Buscar por título, autor ou tema..." aria-label="Buscar conteúdos" />
+    </div>
+    <div id="catFilters" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+  </div>
+
+  <div class="grid" id="grid" role="list"></div>
+</main>
+
+<!-- LEITOR -->
+<div class="modal-backdrop" id="readerModal" role="dialog" aria-modal="true" aria-labelledby="readerTitle">
+  <div class="reader" id="readerBox">
+    <button class="reader-close" id="readerClose" aria-label="Fechar">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <div class="reader-hero" id="readerHero">
+      <span class="reader-cat" id="readerCat"></span>
+      <h2 class="reader-title" id="readerTitle"></h2>
+      <p class="reader-sub" id="readerSub"></p>
+      <p class="reader-by" id="readerBy"></p>
+    </div>
+    <div class="reader-body" id="readerBody"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const B = window.RMOBooks;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+  let filterCat = 'all';
+  let query = '';
+
+  /* ── FILTROS ── */
+  function renderFilters() {
+    const box = $('catFilters');
+    const all = [{ id: 'all', label: 'Todos' }].concat(B.CATEGORIES);
+    box.innerHTML = all.map(c =>
+      '<button class="chip" type="button" data-cat="' + esc(c.id) + '" aria-pressed="' +
+      (filterCat === c.id ? 'true' : 'false') + '">' + esc(c.label) + '</button>'
+    ).join('');
+    box.querySelectorAll('.chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterCat = btn.getAttribute('data-cat');
+        renderFilters();
+        render();
+      });
+    });
+  }
+
+  /* ── CARDS ── */
+  function initials(title) {
+    return String(title).replace(/^(O|A|Os|As|Um|Uma)\s+/i, '')
+      .split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  }
+
+  function matches(book) {
+    if (filterCat !== 'all' && book.category !== filterCat) return false;
+    if (!query) return true;
+    const hay = [book.title, book.author, book.pitch, book.subtitle,
+      (B.categoryOf(book.category) || {}).label,
+      (book.dims || []).map(d => B.dimInfo(d).name).join(' ')
+    ].join(' ').toLowerCase();
+    return hay.indexOf(query) !== -1;
+  }
+
+  function render() {
+    const grid = $('grid');
+    const list = B.BOOKS.filter(matches);
+
+    if (!list.length) {
+      grid.innerHTML = '<div class="empty">Nenhum conteúdo encontrado para essa busca. ' +
+        'Tente outra palavra ou toque em “Todos”.</div>';
+      return;
+    }
+
+    grid.innerHTML = list.map(b => {
+      const cat = B.categoryOf(b.category) || { label: 'Conteúdo' };
+      return '<article class="book" role="listitem" data-id="' + esc(b.id) + '">' +
+        '<div class="book-cover" style="background:' + esc(b.color) + '">' +
+          '<span class="book-cat">' + esc(cat.label) + '</span>' +
+          '<span class="book-cover-initials">' + esc(initials(b.title)) + '</span>' +
+        '</div>' +
+        '<div class="book-body">' +
+          '<h3 class="book-title">' + esc(b.title) + '</h3>' +
+          '<p class="book-author">' + esc(b.author) + ' · ' + esc(b.year) + '</p>' +
+          '<p class="book-pitch">' + esc(b.pitch) + '</p>' +
+          '<div class="book-meta">' +
+            (b.dims || []).slice(0, 2).map(d => {
+              const di = B.dimInfo(d);
+              return '<span class="tag" style="background:' + esc(di.color) + '1f;color:' + esc(di.color) + '">' + esc(di.name) + '</span>';
+            }).join('') +
+            '<span class="book-time">' + b.minutes + ' min</span>' +
+          '</div>' +
+          '<button class="book-open" type="button" data-open="' + esc(b.id) + '">' +
+            '<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>' +
+            'Ler ficha' +
+          '</button>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+  }
+
+  $('grid').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-open]');
+    if (btn) { openReader(btn.getAttribute('data-open')); return; }
+    const card = e.target.closest('.book');
+    if (card) openReader(card.getAttribute('data-id'));
+  });
+
+  $('searchInput').addEventListener('input', (e) => {
+    query = e.target.value.trim().toLowerCase();
+    render();
+  });
+
+  /* ── LEITOR ── */
+  const modal = $('readerModal');
+
+  function openReader(id) {
+    const b = B.bookById(id);
+    if (!b) return;
+    const cat = B.categoryOf(b.category) || { label: 'Conteúdo' };
+
+    $('readerHero').style.background = b.color;
+    $('readerCat').textContent = cat.label;
+    $('readerTitle').textContent = b.title;
+    $('readerSub').textContent = b.subtitle || '';
+    $('readerBy').textContent = b.author + ' · ' + b.year +
+      (b.original ? ' · original: ' + b.original : '') + ' · ' + b.minutes + ' min de leitura';
+
+    const dims = (b.dims || []).map(d => {
+      const di = B.dimInfo(d);
+      return '<span class="dim-pill" style="border-color:' + esc(di.color) + '66;color:' + esc(di.color) + '">' + esc(di.name) + '</span>';
+    }).join('');
+
+    $('readerBody').innerHTML =
+      '<div class="reader-why"><strong>Por que este livro, no RMO:</strong> ' + esc(b.why) + '</div>' +
+
+      '<h3 class="reader-h">As ideias centrais</h3>' +
+      (b.ideas || []).map((idea, i) =>
+        '<div class="idea">' +
+          '<span class="idea-num">' + (i + 1) + '</span>' +
+          '<div>' +
+            '<p class="idea-title">' + esc(idea.title) + '</p>' +
+            '<p class="idea-text">' + esc(idea.text) + '</p>' +
+          '</div>' +
+        '</div>'
+      ).join('') +
+
+      '<div class="quote-box">“' + esc(b.quote) + '”</div>' +
+
+      (b.exercise ?
+        '<div class="exercise">' +
+          '<h4><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>' +
+          esc(b.exercise.title) + '</h4>' +
+          '<p>' + esc(b.exercise.text) + '</p>' +
+        '</div>' : '') +
+
+      '<div class="reader-footer">' +
+        '<span class="label">Combina com:</span>' + dims +
+      '</div>' +
+
+      '<p class="reader-note">Ficha de leitura produzida pelo RMO a partir da obra de ' + esc(b.author) +
+        '. O texto resume e parafraseia as ideias do livro — leia o original para a experiência completa.</p>';
+
+    modal.classList.add('show');
+    $('readerBox').scrollTop = 0;
+    $('readerClose').focus();
+  }
+
+  function closeReader() { modal.classList.remove('show'); }
+  $('readerClose').addEventListener('click', closeReader);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeReader(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.classList.contains('show')) closeReader();
+  });
+
+  /* ── SESSÃO / NAV ── */
+  RMO.theme.bind($('themeToggle'));
+
+  async function logout() {
+    await RMO.auth.signOut();
+    window.location.href = 'login.html';
+  }
+  $('logoutBtn').addEventListener('click', logout);
+  $('logoutSidebar').addEventListener('click', logout);
+
+  function hideLoader() {
+    const l = $('pageLoader');
+    if (!l) return;
+    l.classList.add('hidden');
+    setTimeout(() => { if (l.parentNode) l.remove(); }, 400);
+  }
+  setTimeout(hideLoader, 6000);
+
+  /* link direto: conteudos.html#poder-do-habito abre a ficha */
+  function openFromHash() {
+    const id = (location.hash || '').replace('#', '');
+    if (id && B.bookById(id)) openReader(id);
+  }
+  window.addEventListener('hashchange', openFromHash);
+
+  (async function init() {
+    renderFilters();
+    render();
+    openFromHash();
+
+    let session = null;
+    try { session = await RMO.auth.getSession(); } catch (_) {}
+
+    if (!session) {
+      /* sem sessão a página continua legível, mas com convite a entrar */
+      $('navAvatar').style.display = 'none';
+      $('logoutBtn').style.display = 'none';
+      $('logoutSidebar').style.display = 'none';
+      $('btnEnter').style.display = '';
+      hideLoader();
+      return;
+    }
+
+    const user = session.user || {};
+    const meta = user.user_metadata || {};
+    let profile = null;
+    try { profile = await RMO.auth.getProfile(user.id); } catch (_) {}
+
+    const fullName = (profile && profile.first_name)
+      ? (profile.first_name + ' ' + (profile.last_name || '')).trim()
+      : (meta.full_name || meta.name || (user.email || '').split('@')[0]);
+    const initialsTxt = RMO.util.initials(fullName, user.email);
+    const savedAvatar = RMO.auth.getAvatar();
+
+    const av = $('navAvatar');
+    if (savedAvatar) av.innerHTML = '<img alt="" src="' + savedAvatar + '">';
+    else av.textContent = initialsTxt || '?';
+    av.setAttribute('aria-label', 'Abrir meu perfil' + (fullName ? ' de ' + fullName : ''));
+
+    hideLoader();
+  })();
+})();
+</script>
+</body>
+</html>

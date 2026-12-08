@@ -25,6 +25,7 @@
       dashboard: 'dashboard.html',
       profile: 'perfil.html',
       quiz: 'teste-vocacional.html',
+      contents: 'conteudos.html',
       recover: 'recuperar-senha.html'
     }
   };
