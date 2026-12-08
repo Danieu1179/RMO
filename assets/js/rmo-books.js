@@ -46,6 +46,7 @@
   const BOOKS = [
     {
       id: 'coragem-de-ser-voce-mesmo',
+      file: 'assets/livros/a-coragem-de-ser-voce-mesmo.pdf',
       title: 'A coragem de ser você mesmo',
       subtitle: 'A busca pelo verdadeiro pertencimento e a coragem de ficar só',
       author: 'Brené Brown',
@@ -89,6 +90,7 @@
     },
     {
       id: 'poder-do-habito',
+      file: 'assets/livros/o-poder-do-habito.pdf',
       title: 'O Poder do Hábito',
       subtitle: 'Por que fazemos o que fazemos e como mudar',
       author: 'Charles Duhigg',
@@ -132,6 +134,7 @@
     },
     {
       id: 'quebrando-o-habito-de-ser-voce-mesmo',
+      file: 'assets/livros/quebrando-o-habito-de-ser-voce-mesmo.pdf',
       title: 'Quebrando o hábito de ser você mesmo',
       subtitle: 'Como desconstruir a sua mente e criar uma nova',
       author: 'Joe Dispenza',
@@ -175,6 +178,7 @@
     },
     {
       id: 'um-novo-mundo',
+      file: 'assets/livros/um-novo-mundo.pdf',
       title: 'Um Novo Mundo',
       subtitle: 'O desabrochar da consciência humana',
       author: 'Eckhart Tolle',
@@ -218,6 +222,7 @@
     },
     {
       id: 'monge-e-o-executivo',
+      file: 'assets/livros/o-monge-e-o-executivo.pdf',
       title: 'O Monge e o Executivo',
       subtitle: 'Uma história sobre a essência da liderança',
       author: 'James C. Hunter',
@@ -261,6 +266,7 @@
     },
     {
       id: 'linguagem-corporal',
+      file: 'assets/livros/linguagem-corporal.pdf',
       title: 'Desvendando os segredos da linguagem corporal',
       subtitle: 'Como o corpo fala antes das palavras',
       author: 'Allan e Barbara Pease',
@@ -304,6 +310,7 @@
     },
     {
       id: 'mais-esperto-que-o-diabo',
+      file: 'assets/livros/mais-esperto-que-o-diabo.pdf',
       title: 'Mais Esperto que o Diabo',
       subtitle: 'A liberdade de escolher os próprios pensamentos',
       author: 'Napoleon Hill',
@@ -347,6 +354,7 @@
     },
     {
       id: 'dez-habitos-da-memorizacao',
+      file: 'assets/livros/os-10-habitos-da-memorizacao.pdf',
       title: 'Os 10 hábitos da memorização',
       subtitle: 'Como desenvolver e manter uma memória poderosa',
       author: 'Renato Alves',
